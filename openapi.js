@@ -184,9 +184,12 @@ const errors = {
   401: { description: "Token ausente o inválido" },
   503: { description: "Token de administrador no configurado" },
 };
-const body = (schema) => ({
+const ejemplosPost = require("./docs/ejemplos-post");
+const ejemplos = (clave) =>
+  Object.fromEntries(ejemplosPost[clave].map((value, i) => [`ejemplo${i + 1}`, { summary: `Ejemplo ${i + 1}`, value }]));
+const body = (schema, clave) => ({
   required: true,
-  content: { "application/json": { schema } },
+  content: { "application/json": { schema, ...(clave ? { examples: ejemplos(clave) } : {}) } },
 });
 
 module.exports.components = {
@@ -204,7 +207,7 @@ module.exports.paths["/api/productos"] = {
     tags: ["CRUD"],
     summary: "Crea un producto",
     security: [{ adminToken: [] }],
-    requestBody: body(inputSchema(["nombre", "precio", "fecha"])),
+    requestBody: body(inputSchema(["nombre", "precio", "fecha"]), "productos"),
     responses: { 201: jsonResponse("Producto creado", productSchema), ...errors },
   },
 };
@@ -282,11 +285,12 @@ for (const r of recursos) {
   const salida = { type: "object", properties: { id: { type: "integer", example: 1 }, ...(r.output || r.input) } };
   const noEncontrado = { description: `${r.singular[0].toUpperCase()}${r.singular.slice(1)} no encontrado` };
   const conflicto = { description: "Valor único repetido o registros asociados" };
-  const writeBody = (required) => body({ ...entrada, ...(required ? { required: r.required } : {}) });
+  const writeBody = (required, clave) => body({ ...entrada, ...(required ? { required: r.required } : {}) }, clave);
   module.exports.paths[r.path] = {
     get: { tags: [r.tag], summary: `Lista ${r.tag.toLowerCase()}`, ...protegido, responses: { 200: jsonResponse("Lista", { type: "array", items: salida }), 401: errors[401], 503: errors[503] } },
     post: {
-      tags: [r.tag], summary: `Crea ${r.singular}`, ...(r.nota ? { description: r.nota } : {}), ...protegido, requestBody: writeBody(true),
+      tags: [r.tag], summary: `Crea ${r.singular}`, ...(r.nota ? { description: r.nota } : {}), ...protegido,
+      requestBody: writeBody(true, r.path.replace("/api/", "")),
       responses: { 201: jsonResponse("Creado", salida), ...errors, 409: conflicto },
     },
   };

@@ -111,3 +111,22 @@ test("ventas: total numérico, cantidades positivas y usuarioId opcional", async
   assert.equal((await request("ventas", "/1", "PUT", recursos[1][1])).status, 200);
   assert.equal(calls.findLast((c) => c[1] === "update")[2].usuarioId, null);
 });
+
+test("los 5 ejemplos de POST de cada tabla son válidos", () => {
+  const ejemplos = require("../docs/ejemplos-post");
+  const schemas = {
+    productos: require("../src/schemas/producto.schema").productoSchema,
+    usuarios: require("../src/schemas/usuario.schema").usuarioSchema,
+    ventas: require("../src/schemas/venta.schema").ventaSchema,
+    "detalles-venta": require("../src/schemas/detalle-venta.schema").detalleVentaSchema,
+    envios: require("../src/schemas/envio.schema").envioSchema,
+    recepciones: require("../src/schemas/recepcion.schema").recepcionSchema,
+    "detalles-recepcion": require("../src/schemas/detalle-recepcion.schema").detalleRecepcionSchema,
+    carrito: require("../src/schemas/carrito-item.schema").carritoItemSchema,
+  };
+  assert.deepEqual(Object.keys(ejemplos).sort(), Object.keys(schemas).sort());
+  for (const [tabla, lista] of Object.entries(ejemplos)) {
+    assert.equal(lista.length, 5, tabla);
+    for (const ejemplo of lista) assert.ok(schemas[tabla].safeParse(ejemplo).success, `${tabla}: ${JSON.stringify(ejemplo)}`);
+  }
+});
