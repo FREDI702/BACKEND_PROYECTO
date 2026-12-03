@@ -27,6 +27,7 @@ model Producto {
   vendidos          Int                @default(0)
   imagen            String?
   fecha             DateTime
+  createdAt         DateTime           @default(now())
   detallesVenta     DetalleVenta[]
   detallesRecepcion DetalleRecepcion[]
   carrito           CarritoItem[]

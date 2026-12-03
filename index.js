@@ -3,10 +3,13 @@ require("dotenv/config");
 const express = require("express");
 const swaggerUi = require("swagger-ui-express");
 const openapi = require("./openapi");
+const productosRouter = require("./src/routes/productos.routes");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(openapi));
+app.use(express.json());
+app.use("/api/productos", productosRouter());
 
 app.get("/", (req, res) => {
   res.redirect("/api-docs");
@@ -43,6 +46,17 @@ app.get("/api/edad/:anio", (req, res) => {
     edad: anioActual - anioNacimiento,
     aproximada: true,
   });
+});
+
+app.use((err, req, res, next) => {
+  if (err.type === "entity.parse.failed") {
+    return res.status(400).json({ error: "El cuerpo JSON no es válido." });
+  }
+  if (err.type === "entity.too.large") {
+    return res.status(413).json({ error: "El cuerpo de la solicitud es demasiado grande." });
+  }
+  console.error("Error en la solicitud:", err);
+  res.status(500).json({ error: "Error interno del servidor." });
 });
 
 if (require.main === module) {

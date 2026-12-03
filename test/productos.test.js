@@ -1,0 +1,113 @@
+const assert = require("node:assert/strict");
+const { before, after, test } = require("node:test");
+const express = require("express");
+const createRouter = require("../src/routes/productos.routes");
+
+const calls = [];
+const product = { id: 1, nombre: "Ejemplo", precio: "159.90", stock: 12, fecha: new Date("2026-12-03T15:00:00Z") };
+const db = {
+  producto: {
+    findMany: async (args) => { calls.push(["findMany", args]); return [product]; },
+    findUnique: async (args) => { calls.push(["findUnique", args]); return args.where.id === 1 ? product : null; },
+    create: async (args) => { calls.push(["create", args]); return { id: 2, ...args.data }; },
+    update: async (args) => {
+      calls.push(["update", args]);
+      if (args.where.id !== 1) throw Object.assign(new Error("not found"), { code: "P2025" });
+      return { ...product, ...args.data };
+    },
+    delete: async (args) => {
+      calls.push(["delete", args]);
+      if (args.where.id === 1) throw Object.assign(new Error("referenced"), { code: "P2003" });
+      if (args.where.id === 3) throw Object.assign(new Error("not found"), { code: "P2025" });
+      return product;
+    },
+  },
+};
+
+let server;
+let base;
+const previousToken = process.env.PRODUCTOS_ADMIN_TOKEN;
+
+before(async () => {
+  process.env.PRODUCTOS_ADMIN_TOKEN = "test-only-token";
+  const app = express();
+  app.use(express.json());
+  app.use("/api/productos", createRouter(db));
+  server = app.listen(0);
+  await new Promise((resolve) => server.once("listening", resolve));
+  base = `http://127.0.0.1:${server.address().port}/api/productos`;
+});
+
+after(async () => {
+  if (previousToken === undefined) delete process.env.PRODUCTOS_ADMIN_TOKEN;
+  else process.env.PRODUCTOS_ADMIN_TOKEN = previousToken;
+  await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+});
+
+function request(path, method, data, token = "test-only-token") {
+  return fetch(base + path, {
+    method,
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(data !== undefined ? { "Content-Type": "application/json" } : {}),
+    },
+    ...(data !== undefined ? { body: JSON.stringify(data) } : {}),
+  });
+}
+
+test("listar y obtener productos, validar ID y responder 404", async () => {
+  assert.equal((await (await request("", "GET")).json())[0].id, 1);
+  assert.equal((await request("/1", "GET")).status, 200);
+  assert.equal((await request("/2", "GET")).status, 404);
+  assert.equal((await request("/1e2", "GET")).status, 400);
+});
+
+test("las escrituras requieren configuración y token correcto", async () => {
+  delete process.env.PRODUCTOS_ADMIN_TOKEN;
+  assert.equal((await request("", "POST", {})).status, 503);
+  process.env.PRODUCTOS_ADMIN_TOKEN = "test-only-token";
+  assert.equal((await request("", "POST", {}, "")).status, 401);
+  assert.equal((await request("", "POST", {}, "incorrecto")).status, 401);
+});
+
+test("crear transforma la fecha con zona horaria y conserva precisión", async () => {
+  const response = await request("", "POST", {
+    nombre: "Producto nuevo", precio: "159.90", stock: 12, fecha: "2026-12-03T10:00:00-05:00",
+  });
+  assert.equal(response.status, 201);
+  const data = calls.at(-1)[1].data;
+  assert.equal(data.precio, "159.90");
+  assert.equal(data.fecha.toISOString(), "2026-12-03T15:00:00.000Z");
+});
+
+test("rechaza datos inválidos y campos desconocidos antes de escribir", async () => {
+  for (const data of [
+    { nombre: "x", fecha: "2026-12-03T10:00:00" },
+    { nombre: "x", fecha: "2026-02-31T10:00:00Z" },
+    { nombre: "x", fecha: "2026-12-03T10:00:00Z", stock: -1 },
+    { nombre: "x", fecha: "2026-12-03T10:00:00Z", precio: "1.999" },
+    { nombre: "x", fecha: "2026-12-03T10:00:00Z", id: 9 },
+  ]) {
+    const count = calls.length;
+    assert.equal((await request("", "POST", data)).status, 400);
+    assert.equal(calls.length, count);
+  }
+});
+
+test("PUT reemplaza datos editables y PATCH modifica solo los campos enviados", async () => {
+  assert.equal((await request("/1", "PUT", { stock: 3 })).status, 400);
+  assert.equal((await request("/1", "PUT", {
+    nombre: "Nuevo", precio: 3.5, stock: 3, fecha: "2026-12-03T15:00:00Z",
+  })).status, 200);
+  assert.equal(calls.at(-1)[1].data.marca, null);
+  assert.equal(Object.hasOwn(calls.at(-1)[1].data, "vendidos"), false);
+  assert.equal((await request("/1", "PATCH", { stock: 7 })).status, 200);
+  assert.deepEqual(calls.at(-1)[1].data, { stock: 7 });
+  assert.equal((await request("/2", "PATCH", { stock: 7 })).status, 404);
+});
+
+test("DELETE respeta registros asociados y detecta productos inexistentes", async () => {
+  assert.equal((await request("/1", "DELETE")).status, 409);
+  assert.equal((await request("/3", "DELETE")).status, 404);
+  assert.equal((await request("/2", "DELETE")).status, 204);
+});

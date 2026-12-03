@@ -8,7 +8,9 @@
   "paths": {
     "/api/saludo": {
       "get": {
-        "tags": ["General"],
+        "tags": [
+          "General"
+        ],
         "summary": "Devuelve un saludo",
         "responses": {
           "200": {
@@ -35,7 +37,9 @@
     },
     "/api/yo": {
       "get": {
-        "tags": ["General"],
+        "tags": [
+          "General"
+        ],
         "summary": "Devuelve mi nombre y carrera",
         "responses": {
           "200": {
@@ -63,7 +67,9 @@
     },
     "/api/edad/{anio}": {
       "get": {
-        "tags": ["General"],
+        "tags": [
+          "General"
+        ],
         "summary": "Calcula una edad aproximada a partir del año de nacimiento",
         "parameters": [
           {
@@ -119,6 +125,672 @@
             }
           }
         }
+      }
+    },
+    "/api/productos": {
+      "get": {
+        "tags": [
+          "Productos"
+        ],
+        "summary": "Lista los productos",
+        "responses": {
+          "200": {
+            "description": "Productos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "integer",
+                        "example": 1
+                      },
+                      "nombre": {
+                        "type": "string",
+                        "example": "Parlante JBL Go 3"
+                      },
+                      "marca": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "categoria": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "presentacion": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "precio": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "159.90"
+                      },
+                      "stock": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2147483647,
+                        "example": 12
+                      },
+                      "vendidos": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2147483647
+                      },
+                      "imagen": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "fecha": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Fecha ISO 8601 con zona horaria explícita.",
+                        "example": "2026-12-03T10:00:00-05:00"
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Productos"
+        ],
+        "summary": "Crea un producto",
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "nombre": {
+                    "type": "string",
+                    "example": "Parlante JBL Go 3"
+                  },
+                  "marca": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "categoria": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "presentacion": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "precio": {
+                    "oneOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "string",
+                        "example": "159.90"
+                      }
+                    ],
+                    "nullable": true,
+                    "description": "Hasta 10 dígitos enteros y 2 decimales. La respuesta devuelve texto decimal."
+                  },
+                  "stock": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483647,
+                    "example": 12
+                  },
+                  "vendidos": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  "imagen": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "fecha": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Fecha ISO 8601 con zona horaria explícita.",
+                    "example": "2026-12-03T10:00:00-05:00"
+                  }
+                },
+                "required": [
+                  "nombre",
+                  "fecha"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Producto creado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "example": 1
+                    },
+                    "nombre": {
+                      "type": "string",
+                      "example": "Parlante JBL Go 3"
+                    },
+                    "marca": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "categoria": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "presentacion": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "precio": {
+                      "type": "string",
+                      "nullable": true,
+                      "example": "159.90"
+                    },
+                    "stock": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2147483647,
+                      "example": 12
+                    },
+                    "vendidos": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2147483647
+                    },
+                    "imagen": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "fecha": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Fecha ISO 8601 con zona horaria explícita.",
+                      "example": "2026-12-03T10:00:00-05:00"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos"
+          },
+          "401": {
+            "description": "Token ausente o inválido"
+          },
+          "503": {
+            "description": "Token de administrador no configurado"
+          }
+        }
+      }
+    },
+    "/api/productos/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "Productos"
+        ],
+        "summary": "Obtiene un producto",
+        "responses": {
+          "200": {
+            "description": "Producto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "example": 1
+                    },
+                    "nombre": {
+                      "type": "string",
+                      "example": "Parlante JBL Go 3"
+                    },
+                    "marca": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "categoria": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "presentacion": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "precio": {
+                      "type": "string",
+                      "nullable": true,
+                      "example": "159.90"
+                    },
+                    "stock": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2147483647,
+                      "example": 12
+                    },
+                    "vendidos": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2147483647
+                    },
+                    "imagen": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "fecha": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Fecha ISO 8601 con zona horaria explícita.",
+                      "example": "2026-12-03T10:00:00-05:00"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos"
+          },
+          "404": {
+            "description": "Producto no encontrado"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Productos"
+        ],
+        "summary": "Reemplaza los datos editables de un producto",
+        "description": "Los textos opcionales omitidos se restablecen a null; vendidos se conserva si se omite.",
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "nombre": {
+                    "type": "string",
+                    "example": "Parlante JBL Go 3"
+                  },
+                  "marca": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "categoria": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "presentacion": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "precio": {
+                    "oneOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "string",
+                        "example": "159.90"
+                      }
+                    ],
+                    "nullable": true,
+                    "description": "Hasta 10 dígitos enteros y 2 decimales. La respuesta devuelve texto decimal."
+                  },
+                  "stock": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483647,
+                    "example": 12
+                  },
+                  "vendidos": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  "imagen": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "fecha": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Fecha ISO 8601 con zona horaria explícita.",
+                    "example": "2026-12-03T10:00:00-05:00"
+                  }
+                },
+                "required": [
+                  "nombre",
+                  "precio",
+                  "stock",
+                  "fecha"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Producto actualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "example": 1
+                    },
+                    "nombre": {
+                      "type": "string",
+                      "example": "Parlante JBL Go 3"
+                    },
+                    "marca": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "categoria": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "presentacion": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "precio": {
+                      "type": "string",
+                      "nullable": true,
+                      "example": "159.90"
+                    },
+                    "stock": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2147483647,
+                      "example": 12
+                    },
+                    "vendidos": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2147483647
+                    },
+                    "imagen": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "fecha": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Fecha ISO 8601 con zona horaria explícita.",
+                      "example": "2026-12-03T10:00:00-05:00"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos"
+          },
+          "401": {
+            "description": "Token ausente o inválido"
+          },
+          "404": {
+            "description": "Producto no encontrado"
+          },
+          "503": {
+            "description": "Token de administrador no configurado"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Productos"
+        ],
+        "summary": "Actualiza campos de un producto",
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "nombre": {
+                    "type": "string",
+                    "example": "Parlante JBL Go 3"
+                  },
+                  "marca": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "categoria": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "presentacion": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "precio": {
+                    "oneOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "string",
+                        "example": "159.90"
+                      }
+                    ],
+                    "nullable": true,
+                    "description": "Hasta 10 dígitos enteros y 2 decimales. La respuesta devuelve texto decimal."
+                  },
+                  "stock": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483647,
+                    "example": 12
+                  },
+                  "vendidos": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  "imagen": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "fecha": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Fecha ISO 8601 con zona horaria explícita.",
+                    "example": "2026-12-03T10:00:00-05:00"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Producto actualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "example": 1
+                    },
+                    "nombre": {
+                      "type": "string",
+                      "example": "Parlante JBL Go 3"
+                    },
+                    "marca": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "categoria": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "presentacion": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "precio": {
+                      "type": "string",
+                      "nullable": true,
+                      "example": "159.90"
+                    },
+                    "stock": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2147483647,
+                      "example": 12
+                    },
+                    "vendidos": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2147483647
+                    },
+                    "imagen": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "fecha": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Fecha ISO 8601 con zona horaria explícita.",
+                      "example": "2026-12-03T10:00:00-05:00"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos"
+          },
+          "401": {
+            "description": "Token ausente o inválido"
+          },
+          "404": {
+            "description": "Producto no encontrado"
+          },
+          "503": {
+            "description": "Token de administrador no configurado"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Productos"
+        ],
+        "summary": "Elimina un producto sin registros asociados",
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Producto eliminado"
+          },
+          "400": {
+            "description": "Datos inválidos"
+          },
+          "401": {
+            "description": "Token ausente o inválido"
+          },
+          "404": {
+            "description": "Producto no encontrado"
+          },
+          "409": {
+            "description": "Producto con registros asociados"
+          },
+          "503": {
+            "description": "Token de administrador no configurado"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "adminToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Token configurado como PRODUCTOS_ADMIN_TOKEN."
       }
     }
   }

@@ -66,10 +66,34 @@ test("age endpoint rejects invalid years", async () => {
   assert.match((await response.json()).error, /1900/);
 });
 
+test("product routes are mounted on the app and require authorization for writes", async () => {
+  const previous = process.env.PRODUCTOS_ADMIN_TOKEN;
+  process.env.PRODUCTOS_ADMIN_TOKEN = "test-only-token";
+  try {
+    const invalidId = await fetch(`${baseUrl}/api/productos/invalido`);
+    const unauthorized = await fetch(`${baseUrl}/api/productos`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    assert.equal(invalidId.status, 400);
+    assert.equal(unauthorized.status, 401);
+  } finally {
+    if (previous === undefined) delete process.env.PRODUCTOS_ADMIN_TOKEN;
+    else process.env.PRODUCTOS_ADMIN_TOKEN = previous;
+  }
+});
+
 test("Swagger JSON export stays in sync and routes are unique", () => {
   assert.deepEqual(openapiJson, openapi);
 
   const paths = Object.keys(openapi.paths);
   assert.equal(new Set(paths).size, paths.length);
-  assert.deepEqual(paths.sort(), ["/api/edad/{anio}", "/api/saludo", "/api/yo"]);
+  assert.deepEqual(paths.sort(), [
+    "/api/edad/{anio}",
+    "/api/productos",
+    "/api/productos/{id}",
+    "/api/saludo",
+    "/api/yo",
+  ]);
 });
