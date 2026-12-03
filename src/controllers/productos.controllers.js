@@ -57,3 +57,12 @@ function createProductosController(client) {
 }
 
 module.exports = createProductosController;
+
+// 5 ejemplos de POST (Swagger / Thunder Client).
+module.exports.ejemplosPost = [
+  { nombre: "Parlante JBL Go 3", precio: 159.9, stock: 12, fecha: "2026-12-03T10:00:00" },
+  { nombre: "Mouse inalámbrico", precio: 49.9, stock: 30, fecha: "2026-12-03T10:05:00", marca: "Logitech", categoria: "Accesorios" },
+  { nombre: "Teclado mecánico", precio: 219, stock: 8, fecha: "2026-12-03T10:10:00", marca: "Redragon", presentacion: "60%" },
+  { nombre: "Audífonos Bluetooth", precio: 129.5, stock: 15, fecha: "2026-12-03T10:15:00", categoria: "Audio" },
+  { nombre: "Cargador USB-C 30W", precio: 59.9, fecha: "2026-12-03T10:20:00" },
+];

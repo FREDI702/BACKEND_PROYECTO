@@ -184,7 +184,12 @@ const errors = {
   401: { description: "Token ausente o inválido" },
   503: { description: "Token de administrador no configurado" },
 };
-const ejemplosPost = require("./docs/ejemplos-post");
+const ejemplosPost = Object.fromEntries(
+  ["productos", "usuarios", "ventas", "detalles-venta", "envios", "recepciones", "detalles-recepcion", "carrito"].map((n) => [
+    n,
+    require(`./src/controllers/${n}.controllers`).ejemplosPost,
+  ]),
+);
 const ejemplos = (clave) =>
   Object.fromEntries(ejemplosPost[clave].map((value, i) => [`ejemplo${i + 1}`, { summary: `Ejemplo ${i + 1}`, value }]));
 const body = (schema, clave) => ({

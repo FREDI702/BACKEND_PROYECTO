@@ -113,7 +113,12 @@ test("ventas: total numérico, cantidades positivas y usuarioId opcional", async
 });
 
 test("los 5 ejemplos de POST de cada tabla son válidos", () => {
-  const ejemplos = require("../docs/ejemplos-post");
+  const ejemplos = Object.fromEntries(
+    ["productos", "usuarios", "ventas", "detalles-venta", "envios", "recepciones", "detalles-recepcion", "carrito"].map((n) => [
+      n,
+      require(`../src/controllers/${n}.controllers`).ejemplosPost,
+    ]),
+  );
   const schemas = {
     productos: require("../src/schemas/producto.schema").productoSchema,
     usuarios: require("../src/schemas/usuario.schema").usuarioSchema,
