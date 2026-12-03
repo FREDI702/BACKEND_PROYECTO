@@ -10,3 +10,12 @@ module.exports.ejemplosPost = [
   { ventaId: 4, nombreCliente: "Cliente invitado", direccion: "Av. Grau 321", ciudad: "Piura", telefono: "987654324", estado: "Pendiente", fecha: "2026-12-05T09:00:00" },
   { ventaId: 5, nombreCliente: "Carlos Mendoza", direccion: "Av. Arequipa 654", ciudad: "Lima", telefono: "987654325", estado: "En camino", fecha: "2026-12-05T10:00:00" },
 ];
+
+  // 5 ejemplos de PATCH: solo lo que cambia.
+  module.exports.ejemplosPatch = [
+    { estado: "Entregado" },
+    { estado: "En camino" },
+    { direccion: "Av. Brasil 100" },
+    { telefono: "999888777" },
+    { ciudad: "Trujillo", direccion: "Jr. Pizarro 45" },
+  ];

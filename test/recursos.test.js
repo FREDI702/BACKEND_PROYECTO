@@ -112,6 +112,25 @@ test("ventas: total numérico, cantidades positivas y usuarioId opcional", async
   assert.equal(calls.findLast((c) => c[1] === "update")[2].usuarioId, null);
 });
 
+test("los 5 ejemplos de PATCH de cada tabla son válidos", () => {
+  const tablas = {
+    productos: ["producto", "productoPatchSchema"],
+    usuarios: ["usuario", "usuarioPatchSchema"],
+    ventas: ["venta", "ventaPatchSchema"],
+    "detalles-venta": ["detalle-venta", "detalleVentaPatchSchema"],
+    envios: ["envio", "envioPatchSchema"],
+    recepciones: ["recepcion", "recepcionPatchSchema"],
+    "detalles-recepcion": ["detalle-recepcion", "detalleRecepcionPatchSchema"],
+    carrito: ["carrito-item", "carritoItemPatchSchema"],
+  };
+  for (const [tabla, [archivo, nombre]] of Object.entries(tablas)) {
+    const lista = require(`../src/controllers/${tabla}.controllers`).ejemplosPatch;
+    const schema = require(`../src/schemas/${archivo}.schema`)[nombre];
+    assert.equal(lista.length, 5, tabla);
+    for (const ejemplo of lista) assert.ok(schema.safeParse(ejemplo).success, `${tabla}: ${JSON.stringify(ejemplo)}`);
+  }
+});
+
 test("los 5 ejemplos de POST de cada tabla son válidos", () => {
   const ejemplos = Object.fromEntries(
     ["productos", "usuarios", "ventas", "detalles-venta", "envios", "recepciones", "detalles-recepcion", "carrito"].map((n) => [

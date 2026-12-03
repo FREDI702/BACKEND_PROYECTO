@@ -184,18 +184,20 @@ const errors = {
   401: { description: "Token ausente o inválido" },
   503: { description: "Token de administrador no configurado" },
 };
-const ejemplosPost = Object.fromEntries(
+const controllers = Object.fromEntries(
   ["productos", "usuarios", "ventas", "detalles-venta", "envios", "recepciones", "detalles-recepcion", "carrito"].map((n) => [
     n,
-    require(`./src/controllers/${n}.controllers`).ejemplosPost,
+    require(`./src/controllers/${n}.controllers`),
   ]),
 );
-const ejemplos = (clave) =>
-  Object.fromEntries(ejemplosPost[clave].map((value, i) => [`ejemplo${i + 1}`, { summary: `Ejemplo ${i + 1}`, value }]));
-const body = (schema, clave) => ({
+const ejemplos = (lista) =>
+  Object.fromEntries(lista.map((value, i) => [`ejemplo${i + 1}`, { summary: `Ejemplo ${i + 1}`, value }]));
+const body = (schema, lista) => ({
   required: true,
-  content: { "application/json": { schema, ...(clave ? { examples: ejemplos(clave) } : {}) } },
+  content: { "application/json": { schema, ...(lista ? { examples: ejemplos(lista) } : {}) } },
 });
+// 5 ids de ejemplo para GET /{id}, PUT, PATCH y DELETE.
+idParameter.examples = Object.fromEntries([1, 2, 3, 4, 5].map((v) => [`id${v}`, { summary: `Registro ${v}`, value: v }]));
 
 module.exports.components = {
   securitySchemes: {
@@ -212,7 +214,7 @@ module.exports.paths["/api/productos"] = {
     tags: ["CRUD"],
     summary: "Crea un producto",
     security: [{ adminToken: [] }],
-    requestBody: body(inputSchema(["nombre", "precio", "fecha"]), "productos"),
+    requestBody: body(inputSchema(["nombre", "precio", "fecha"]), controllers.productos.ejemplosPost),
     responses: { 201: jsonResponse("Producto creado", productSchema), ...errors },
   },
 };
@@ -228,7 +230,7 @@ module.exports.paths["/api/productos/{id}"] = {
     summary: "Reemplaza los datos editables de un producto",
     description: "Envía el registro completo. Los textos opcionales omitidos se restablecen a null; stock omitido vale 0; vendidos se conserva si se omite.",
     security: [{ adminToken: [] }],
-    requestBody: body(inputSchema(["nombre", "precio", "stock", "fecha"])),
+    requestBody: body(inputSchema(["nombre", "precio", "stock", "fecha"]), controllers.productos.ejemplosPost),
     responses: { 200: jsonResponse("Producto actualizado", productSchema), ...errors, 404: { description: "Producto no encontrado" } },
   },
   patch: {
@@ -236,7 +238,7 @@ module.exports.paths["/api/productos/{id}"] = {
     summary: "Actualiza campos de un producto",
     security: [{ adminToken: [] }],
     description: "Envía únicamente lo que cambia, por ejemplo { \"stock\": 7 }.",
-    requestBody: body(inputSchema()),
+    requestBody: body(inputSchema(), controllers.productos.ejemplosPatch),
     responses: { 200: jsonResponse("Producto actualizado", productSchema), ...errors, 404: { description: "Producto no encontrado" } },
   },
   delete: {
@@ -290,20 +292,21 @@ for (const r of recursos) {
   const salida = { type: "object", properties: { id: { type: "integer", example: 1 }, ...(r.output || r.input) } };
   const noEncontrado = { description: `${r.singular[0].toUpperCase()}${r.singular.slice(1)} no encontrado` };
   const conflicto = { description: "Valor único repetido o registros asociados" };
-  const writeBody = (required, clave) => body({ ...entrada, ...(required ? { required: r.required } : {}) }, clave);
+  const clave = r.path.replace("/api/", "");
+  const writeBody = (required, lista) => body({ ...entrada, ...(required ? { required: r.required } : {}) }, lista);
   module.exports.paths[r.path] = {
     get: { tags: [r.tag], summary: `Lista ${r.tag.toLowerCase()}`, ...protegido, responses: { 200: jsonResponse("Lista", { type: "array", items: salida }), 401: errors[401], 503: errors[503] } },
     post: {
       tags: [r.tag], summary: `Crea ${r.singular}`, ...(r.nota ? { description: r.nota } : {}), ...protegido,
-      requestBody: writeBody(true, r.path.replace("/api/", "")),
+      requestBody: writeBody(true, controllers[clave].ejemplosPost),
       responses: { 201: jsonResponse("Creado", salida), ...errors, 409: conflicto },
     },
   };
   module.exports.paths[`${r.path}/{id}`] = {
     parameters: [idParameter],
     get: { tags: [r.tag], summary: `Obtiene ${r.singular}`, ...protegido, responses: { 200: jsonResponse("Registro", salida), 400: errors[400], 401: errors[401], 404: noEncontrado } },
-    put: { tags: [r.tag], summary: `Reemplaza ${r.singular}`, ...protegido, requestBody: writeBody(true), responses: { 200: jsonResponse("Actualizado", salida), ...errors, 404: noEncontrado, 409: conflicto } },
-    patch: { tags: [r.tag], summary: `Actualiza campos de ${r.singular}`, ...protegido, requestBody: writeBody(false), responses: { 200: jsonResponse("Actualizado", salida), ...errors, 404: noEncontrado, 409: conflicto } },
+    put: { tags: [r.tag], summary: `Reemplaza ${r.singular}`, ...protegido,     requestBody: writeBody(true, controllers[clave].ejemplosPost), responses: { 200: jsonResponse("Actualizado", salida), ...errors, 404: noEncontrado, 409: conflicto } },
+        patch: { tags: [r.tag], summary: `Actualiza campos de ${r.singular}`, ...protegido, requestBody: writeBody(false, controllers[clave].ejemplosPatch), responses: { 200: jsonResponse("Actualizado", salida), ...errors, 404: noEncontrado, 409: conflicto } },
     delete: { tags: [r.tag], summary: `Elimina ${r.singular}`, ...protegido, responses: { 204: { description: "Eliminado" }, ...errors, 404: noEncontrado, 409: conflicto } },
   };
 }

@@ -23,3 +23,12 @@ module.exports.ejemplosPost = [
   { nombre: "Carlos Mendoza", correo: "carlos.mendoza@correo.com", contrasena: "ClaveSegura126", rol: "cliente" },
   { nombre: "Admin Tienda", correo: "admin@tienda.com", contrasena: "AdminSegura127", rol: "admin" },
 ];
+
+  // 5 ejemplos de PATCH: solo lo que cambia.
+  module.exports.ejemplosPatch = [
+    { nombre: "Ana Torres Díaz" },
+    { correo: "luis.ramos@nuevo.com" },
+    { rol: "admin" },
+    { contrasena: "NuevaClave1234" },
+    { nombre: "Carlos Mendoza R.", rol: "cliente" },
+  ];

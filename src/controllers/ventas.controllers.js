@@ -16,4 +16,13 @@ module.exports = (client) =>
       { usuarioId: 3, cliente: "María Quispe", total: 310, metodoPago: "Efectivo", estadoPago: "Pendiente" },
       { cliente: "Cliente invitado", total: 275.5, metodoPago: "Yape", estadoPago: "Pagado" },
       { usuarioId: 4, cliente: "Carlos Mendoza", total: 530, metodoPago: "Tarjeta", estadoPago: "Pagado" },
+      ];
+
+      // 5 ejemplos de PATCH: solo lo que cambia.
+      module.exports.ejemplosPatch = [
+        { estadoPago: "Pagado" },
+        { total: 199.9 },
+        { metodoPago: "Efectivo" },
+        { cliente: "María Quispe R." },
+        { estadoPago: "Pendiente", metodoPago: "Yape" },
     ];

@@ -11,3 +11,6 @@ module.exports.ejemplosPost = [
   { recepcionId: 4, productoId: 4, nombre: "Brisa de Cítricos", cantidad: 12, estadoProducto: "Nuevo" },
   { recepcionId: 5, productoId: 5, nombre: "Ámbar Nocturno", cantidad: 6, estadoProducto: "Nuevo" },
 ];
+
+  // 5 ejemplos de PATCH: solo lo que cambia.
+  module.exports.ejemplosPatch = [{ cantidad: 20 }, { estadoProducto: "Dañado" }, { estadoProducto: "Nuevo" }, { nombre: "Bosque Oscuro 50ml" }, { cantidad: 4, estadoProducto: "Usado" }];

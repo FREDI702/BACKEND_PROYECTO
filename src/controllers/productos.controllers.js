@@ -66,3 +66,6 @@ module.exports.ejemplosPost = [
   { nombre: "Audífonos Bluetooth", precio: 129.5, stock: 15, fecha: "2026-12-03T10:15:00", categoria: "Audio" },
   { nombre: "Cargador USB-C 30W", precio: 59.9, fecha: "2026-12-03T10:20:00" },
 ];
+
+// 5 ejemplos de PATCH: solo lo que cambia.
+module.exports.ejemplosPatch = [{ stock: 7 }, { precio: 139.9 }, { nombre: "Parlante JBL Go 4" }, { marca: "JBL" }, { categoria: "Audio" }];

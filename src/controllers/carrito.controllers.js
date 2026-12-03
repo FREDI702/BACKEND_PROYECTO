@@ -10,3 +10,6 @@ module.exports.ejemplosPost = [
   { usuarioId: 3, productoId: 4, cantidad: 3 },
   { usuarioId: 4, productoId: 5, cantidad: 1 },
 ];
+
+  // 5 ejemplos de PATCH: solo lo que cambia.
+  module.exports.ejemplosPatch = [{ cantidad: 2 }, { cantidad: 5 }, { cantidad: 1 }, { productoId: 2 }, { cantidad: 10 }];
