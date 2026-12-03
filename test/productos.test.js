@@ -1,4 +1,4 @@
-const assert = require("node:assert/strict");
+﻿const assert = require("node:assert/strict");
 const { before, after, test } = require("node:test");
 const express = require("express");
 const createRouter = require("../src/routes/productos.routes");
@@ -70,28 +70,42 @@ test("las escrituras requieren configuración y token correcto", async () => {
   assert.equal((await request("", "POST", {}, "incorrecto")).status, 401);
 });
 
-test("crear transforma la fecha con zona horaria y conserva precisión", async () => {
+test("crear convierte la fecha, aplica stock 0 por defecto y devuelve 201", async () => {
   const response = await request("", "POST", {
-    nombre: "Producto nuevo", precio: "159.90", stock: 12, fecha: "2026-12-03T10:00:00-05:00",
+    nombre: "Parlante JBL Go 3", precio: 159.9, fecha: "2026-12-03T10:00:00-05:00", createdAt: "2020-01-01",
   });
   assert.equal(response.status, 201);
   const data = calls.at(-1)[1].data;
-  assert.equal(data.precio, "159.90");
+  assert.deepEqual(Object.keys(data).sort(), ["fecha", "nombre", "precio", "stock"]);
+  assert.equal(data.stock, 0);
   assert.equal(data.fecha.toISOString(), "2026-12-03T15:00:00.000Z");
+  assert.equal((await response.json()).precio, 159.9);
+  assert.equal((await request("", "POST", { nombre: "Mouse", precio: 10, fecha: "2026-12-03T10:00:00" })).status, 201);
+  assert.equal((await request("", "POST", { nombre: "Mouse", precio: 10, fecha: "2026-12-03" })).status, 201);
 });
 
-test("rechaza datos inválidos y campos desconocidos antes de escribir", async () => {
+test("rechaza datos inválidos con 400 y detalles antes de escribir", async () => {
   for (const data of [
-    { nombre: "x", fecha: "2026-12-03T10:00:00" },
-    { nombre: "x", fecha: "2026-02-31T10:00:00Z" },
-    { nombre: "x", fecha: "2026-12-03T10:00:00Z", stock: -1 },
-    { nombre: "x", fecha: "2026-12-03T10:00:00Z", precio: "1.999" },
-    { nombre: "x", fecha: "2026-12-03T10:00:00Z", id: 9 },
+    { nombre: "", precio: -50, stock: 3, fecha: "2026-12-03" },
+    { nombre: "Mouse", precio: "barato" },
+    { nombre: "Mouse", precio: 10, fecha: null },
+    { nombre: "Mouse", precio: 10, fecha: 0 },
+    { nombre: "Mouse", precio: 10, fecha: "2026-02-31T10:00:00Z" },
+    { nombre: "Mouse", precio: 10, fecha: "2026-12-03", stock: -1 },
+    { nombre: "Mouse", precio: 1.999, fecha: "2026-12-03" },
+    { nombre: "Mouse", fecha: "2026-12-03" },
   ]) {
     const count = calls.length;
-    assert.equal((await request("", "POST", data)).status, 400);
+    const response = await request("", "POST", data);
+    assert.equal(response.status, 400);
+    const body = await response.json();
+    assert.equal(body.error, "Datos inválidos");
+    assert.ok(body.detalles.length > 0 && body.detalles[0].campo !== undefined);
     assert.equal(calls.length, count);
   }
+  const count = calls.length;
+  assert.equal((await request("", "POST", [])).status, 400);
+  assert.equal(calls.length, count);
 });
 
 test("PUT reemplaza datos editables y PATCH modifica solo los campos enviados", async () => {
@@ -103,9 +117,15 @@ test("PUT reemplaza datos editables y PATCH modifica solo los campos enviados", 
   assert.equal(Object.hasOwn(calls.at(-1)[1].data, "vendidos"), false);
   assert.equal((await request("/1", "PATCH", { stock: 7 })).status, 200);
   assert.deepEqual(calls.at(-1)[1].data, { stock: 7 });
+  assert.equal((await request("/1", "PATCH", { nombre: "Otro" })).status, 200);
+  assert.deepEqual(calls.at(-1)[1].data, { nombre: "Otro" });
+  assert.equal((await request("/1", "PATCH", {})).status, 400);
+  assert.equal((await request("/1", "PATCH", { precio: -1 })).status, 400);
   assert.equal((await request("/2", "PATCH", { stock: 7 })).status, 404);
+  assert.equal((await request("/99", "PUT", {
+    nombre: "Nuevo", precio: 3.5, fecha: "2026-12-03T15:00:00Z",
+  })).status, 404);
 });
-
 test("DELETE respeta registros asociados y detecta productos inexistentes", async () => {
   assert.equal((await request("/1", "DELETE")).status, 409);
   assert.equal((await request("/3", "DELETE")).status, 404);

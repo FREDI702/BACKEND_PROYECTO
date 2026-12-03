@@ -1,4 +1,4 @@
-module.exports = {
+﻿module.exports = {
   openapi: "3.0.3",
   info: {
     title: "Mi primera API en Express",
@@ -125,23 +125,19 @@ module.exports = {
 };
 
 const productProperties = {
-  nombre: { type: "string", example: "Parlante JBL Go 3" },
+  nombre: { type: "string", minLength: 3, maxLength: 255, example: "Parlante JBL Go 3" },
   marca: { type: "string", nullable: true },
   categoria: { type: "string", nullable: true },
   presentacion: { type: "string", nullable: true },
-  precio: {
-    oneOf: [{ type: "number", minimum: 0 }, { type: "string", example: "159.90" }],
-    nullable: true,
-    description: "Hasta 10 dígitos enteros y 2 decimales. La respuesta devuelve texto decimal.",
-  },
-  stock: { type: "integer", minimum: 0, maximum: 2147483647, example: 12 },
+  precio: { type: "number", exclusiveMinimum: true, minimum: 0, example: 159.9, description: "Mayor a 0, hasta 2 decimales." },
+  stock: { type: "integer", minimum: 0, maximum: 2147483647, default: 0, example: 12 },
   vendidos: { type: "integer", minimum: 0, maximum: 2147483647 },
   imagen: { type: "string", nullable: true },
   fecha: {
     type: "string",
     format: "date-time",
-    description: "Fecha ISO 8601 con zona horaria explícita.",
-    example: "2026-12-03T10:00:00-05:00",
+    description: "Fecha ISO 8601. Se guarda en UTC.",
+    example: "2026-12-03T10:00:00",
   },
 };
 const productSchema = {
@@ -149,13 +145,12 @@ const productSchema = {
   properties: {
     id: { type: "integer", example: 1 },
     ...productProperties,
-    precio: { type: "string", nullable: true, example: "159.90" },
+    precio: { type: "number", nullable: true, example: 159.9 },
     createdAt: { type: "string", format: "date-time" },
   },
 };
 const inputSchema = (required = []) => ({
   type: "object",
-  additionalProperties: false,
   properties: productProperties,
   ...(required.length ? { required } : {}),
 });
@@ -170,7 +165,22 @@ const jsonResponse = (description, schema) => ({
   content: { "application/json": { schema } },
 });
 const errors = {
-  400: { description: "Datos inválidos" },
+  400: jsonResponse("Datos inválidos", {
+    type: "object",
+    properties: {
+      error: { type: "string", example: "Datos inválidos" },
+      detalles: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            campo: { type: "string", example: "nombre" },
+            mensaje: { type: "string", example: "Mínimo 3 caracteres" },
+          },
+        },
+      },
+    },
+  }),
   401: { description: "Token ausente o inválido" },
   503: { description: "Token de administrador no configurado" },
 };
@@ -186,42 +196,43 @@ module.exports.components = {
 };
 module.exports.paths["/api/productos"] = {
   get: {
-    tags: ["Productos"],
+    tags: ["CRUD"],
     summary: "Lista los productos",
     responses: { 200: jsonResponse("Productos", { type: "array", items: productSchema }) },
   },
   post: {
-    tags: ["Productos"],
+    tags: ["CRUD"],
     summary: "Crea un producto",
     security: [{ adminToken: [] }],
-    requestBody: body(inputSchema(["nombre", "fecha"])),
+    requestBody: body(inputSchema(["nombre", "precio", "fecha"])),
     responses: { 201: jsonResponse("Producto creado", productSchema), ...errors },
   },
 };
 module.exports.paths["/api/productos/{id}"] = {
   parameters: [idParameter],
   get: {
-    tags: ["Productos"],
+    tags: ["CRUD"],
     summary: "Obtiene un producto",
     responses: { 200: jsonResponse("Producto", productSchema), 400: errors[400], 404: { description: "Producto no encontrado" } },
   },
   put: {
-    tags: ["Productos"],
+    tags: ["CRUD"],
     summary: "Reemplaza los datos editables de un producto",
-    description: "Los textos opcionales omitidos se restablecen a null; vendidos se conserva si se omite.",
+    description: "Envía el registro completo. Los textos opcionales omitidos se restablecen a null; stock omitido vale 0; vendidos se conserva si se omite.",
     security: [{ adminToken: [] }],
     requestBody: body(inputSchema(["nombre", "precio", "stock", "fecha"])),
     responses: { 200: jsonResponse("Producto actualizado", productSchema), ...errors, 404: { description: "Producto no encontrado" } },
   },
   patch: {
-    tags: ["Productos"],
+    tags: ["CRUD"],
     summary: "Actualiza campos de un producto",
     security: [{ adminToken: [] }],
+    description: "Envía únicamente lo que cambia, por ejemplo { \"stock\": 7 }.",
     requestBody: body(inputSchema()),
     responses: { 200: jsonResponse("Producto actualizado", productSchema), ...errors, 404: { description: "Producto no encontrado" } },
   },
   delete: {
-    tags: ["Productos"],
+    tags: ["CRUD"],
     summary: "Elimina un producto sin registros asociados",
     security: [{ adminToken: [] }],
     responses: { 204: { description: "Producto eliminado" }, ...errors, 404: { description: "Producto no encontrado" }, 409: { description: "Producto con registros asociados" } },

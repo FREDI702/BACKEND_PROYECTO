@@ -1,33 +1,47 @@
 function createProductosController(client) {
   const database = () => client || require("../lib/prisma");
 
-  async function listar(req, res) {
-    const productos = await database().producto.findMany({ orderBy: { id: "asc" } });
-    res.json(productos);
+  // precio es Decimal en la base; la API lo expone como número.
+  const salida = (p) => ({ ...p, precio: p.precio == null ? null : Number(p.precio) });
+
+  function errorPrisma(error, res, next, onP2003) {
+    if (error.code === "P2025") return res.status(404).json({ error: "Producto no encontrado." });
+    if (error.code === "P2002") return res.status(409).json({ error: "Ya existe un registro con ese valor único." });
+    if (error.code === "P2003") return res.status(onP2003.status).json({ error: onP2003.error });
+    next(error);
+  }
+  const relacion = { status: 400, error: "La relación indicada no existe." };
+
+  async function listar(req, res, next) {
+    try {
+      const productos = await database().producto.findMany({ orderBy: { id: "asc" } });
+      res.json(productos.map(salida));
+    } catch (error) { next(error); }
   }
 
-  async function obtener(req, res) {
-    const producto = await database().producto.findUnique({ where: { id: req.productoId } });
-    if (!producto) return res.status(404).json({ error: "Producto no encontrado." });
-    res.json(producto);
+  async function obtener(req, res, next) {
+    try {
+      const producto = await database().producto.findUnique({ where: { id: req.productoId } });
+      if (!producto) return res.status(404).json({ error: "Producto no encontrado." });
+      res.json(salida(producto));
+    } catch (error) { next(error); }
   }
 
-  async function crear(req, res) {
-    const producto = await database().producto.create({ data: req.productoData });
-    res.status(201).json(producto);
+  async function crear(req, res, next) {
+    try {
+      const nuevo = await database().producto.create({ data: req.body });
+      res.status(201).json(salida(nuevo));
+    } catch (error) { errorPrisma(error, res, next, relacion); }
   }
 
   async function actualizar(req, res, next) {
     try {
       const producto = await database().producto.update({
         where: { id: req.productoId },
-        data: req.productoData,
+        data: req.body,
       });
-      res.json(producto);
-    } catch (error) {
-      if (error.code === "P2025") return res.status(404).json({ error: "Producto no encontrado." });
-      next(error);
-    }
+      res.json(salida(producto));
+    } catch (error) { errorPrisma(error, res, next, relacion); }
   }
 
   async function eliminar(req, res, next) {
@@ -35,9 +49,7 @@ function createProductosController(client) {
       await database().producto.delete({ where: { id: req.productoId } });
       res.status(204).end();
     } catch (error) {
-      if (error.code === "P2025") return res.status(404).json({ error: "Producto no encontrado." });
-      if (error.code === "P2003") return res.status(409).json({ error: "El producto tiene registros asociados y no se puede eliminar." });
-      next(error);
+      errorPrisma(error, res, next, { status: 409, error: "El producto tiene registros asociados y no se puede eliminar." });
     }
   }
 

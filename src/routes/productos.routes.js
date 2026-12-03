@@ -1,8 +1,9 @@
 const express = require("express");
 const { createHash, timingSafeEqual } = require("node:crypto");
 const createProductosController = require("../controllers/productos.controller");
+const validar = require("../middlewares/validar");
+const { productoSchema, productoPatchSchema } = require("../schemas/producto.schema");
 
-const fields = ["nombre", "marca", "categoria", "presentacion", "precio", "stock", "vendidos", "imagen", "fecha"];
 const optionalText = ["marca", "categoria", "presentacion", "imagen"];
 
 function authorize(req, res, next) {
@@ -27,70 +28,11 @@ function parseId(req, res, next) {
   next();
 }
 
-function validDate(value) {
-  if (typeof value !== "string") return false;
-  const parts = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d{1,3})?(Z|[+-](\d{2}):(\d{2}))$/.exec(value);
-  if (!parts) return false;
-  const [, year, month, day, hour, minute, second, , , offsetHour, offsetMinute] = parts;
-  const date = new Date(`${year}-${month}-${day}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) &&
-    date.getUTCFullYear() === Number(year) && date.getUTCMonth() + 1 === Number(month) &&
-    date.getUTCDate() === Number(day) && Number(hour) <= 23 &&
-    Number(minute) <= 59 && Number(second) <= 59 &&
-    (offsetHour === undefined || (Number(offsetHour) <= 23 && Number(offsetMinute) <= 59)) &&
-    !Number.isNaN(Date.parse(value));
-}
-
-function validateProduct(req, res, next) {
-  const body = req.body;
-  if (!body || typeof body !== "object" || Array.isArray(body)) {
-    return res.status(400).json({ error: "El cuerpo debe ser un objeto JSON." });
+// PUT reemplaza la ficha: los textos opcionales omitidos se restablecen a null.
+function reemplazarOpcionales(req, res, next) {
+  for (const key of optionalText) {
+    if (!Object.hasOwn(req.body, key)) req.body[key] = null;
   }
-  const keys = Object.keys(body);
-  if (keys.length === 0 || keys.some((key) => !fields.includes(key))) {
-    return res.status(400).json({ error: "El cuerpo contiene campos desconocidos o está vacío." });
-  }
-  const required = req.method === "PUT" ? ["nombre", "precio", "stock", "fecha"]
-    : req.method === "POST" ? ["nombre", "fecha"] : [];
-  if (required.some((key) => !Object.hasOwn(body, key))) {
-    return res.status(400).json({ error: `Campos obligatorios: ${required.join(", ")}.` });
-  }
-  const data = {};
-  for (const [key, value] of Object.entries(body)) {
-    if (key === "nombre") {
-      if (typeof value !== "string" || !value.trim()) {
-        return res.status(400).json({ error: "El nombre no puede estar vacío." });
-      }
-      data.nombre = value.trim();
-    } else if (optionalText.includes(key)) {
-      if (value !== null && (typeof value !== "string" || !value.trim())) {
-        return res.status(400).json({ error: `${key} debe ser texto no vacío o null.` });
-      }
-      data[key] = value === null ? null : value.trim();
-    } else if (key === "stock" || key === "vendidos") {
-      if (!Number.isInteger(value) || value < 0 || value > 2147483647) {
-        return res.status(400).json({ error: `${key} debe ser un entero no negativo.` });
-      }
-      data[key] = value;
-    } else if (key === "precio") {
-      if (value !== null && ((typeof value !== "number" && typeof value !== "string") ||
-          !/^\d{1,10}(\.\d{1,2})?$/.test(String(value)))) {
-        return res.status(400).json({ error: "El precio debe ser no negativo, con hasta dos decimales, o null." });
-      }
-      data.precio = value === null ? null : String(value);
-    } else if (key === "fecha") {
-      if (!validDate(value)) {
-        return res.status(400).json({ error: "La fecha debe ser ISO 8601 con zona horaria, por ejemplo 2026-12-03T10:00:00-05:00." });
-      }
-      data.fecha = new Date(value);
-    }
-  }
-  if (req.method === "PUT") {
-    for (const key of optionalText) {
-      if (!Object.hasOwn(data, key)) data[key] = null;
-    }
-  }
-  req.productoData = data;
   next();
 }
 
@@ -100,9 +42,9 @@ function createProductosRouter(client) {
 
   router.get("/", ctrl.listar);
   router.get("/:id", parseId, ctrl.obtener);
-  router.post("/", authorize, validateProduct, ctrl.crear);
-  router.put("/:id", authorize, parseId, validateProduct, ctrl.actualizar);
-  router.patch("/:id", authorize, parseId, validateProduct, ctrl.actualizar);
+  router.post("/", authorize, validar(productoSchema), ctrl.crear);
+  router.put("/:id", authorize, parseId, validar(productoSchema), reemplazarOpcionales, ctrl.actualizar);
+  router.patch("/:id", authorize, parseId, validar(productoPatchSchema), ctrl.actualizar);
   router.delete("/:id", authorize, parseId, ctrl.eliminar);
   return router;
 }
