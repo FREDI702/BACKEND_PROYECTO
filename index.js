@@ -4,12 +4,22 @@ const express = require("express");
 const swaggerUi = require("swagger-ui-express");
 const openapi = require("./openapi");
 const productosRouter = require("./src/routes/productos.routes");
+const rutas = [
+  ["/api/usuarios", "./src/routes/usuarios.routes"],
+  ["/api/ventas", "./src/routes/ventas.routes"],
+  ["/api/detalles-venta", "./src/routes/detalles-venta.routes"],
+  ["/api/envios", "./src/routes/envios.routes"],
+  ["/api/recepciones", "./src/routes/recepciones.routes"],
+  ["/api/detalles-recepcion", "./src/routes/detalles-recepcion.routes"],
+  ["/api/carrito", "./src/routes/carrito.routes"],
+];
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(openapi));
 app.use(express.json());
 app.use("/api/productos", productosRouter());
+for (const [ruta, modulo] of rutas) app.use(ruta, require(modulo)());
 
 app.get("/", (req, res) => {
   res.redirect("/api-docs");

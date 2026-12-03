@@ -1,23 +1,10 @@
-const express = require("express");
-const { createHash, timingSafeEqual } = require("node:crypto");
-const createProductosController = require("../controllers/productos.controller");
+﻿const express = require("express");
+const createProductosController = require("../controllers/productos.controllers");
 const validar = require("../middlewares/validar");
+const { authorize } = require("../middlewares/auth");
 const { productoSchema, productoPatchSchema } = require("../schemas/producto.schema");
 
 const optionalText = ["marca", "categoria", "presentacion", "imagen"];
-
-function authorize(req, res, next) {
-  const expected = process.env.PRODUCTOS_ADMIN_TOKEN;
-  if (!expected) {
-    return res.status(503).json({ error: "Las operaciones de escritura no están configuradas." });
-  }
-  const match = /^Bearer ([^\s]+)$/i.exec(req.get("authorization") || "");
-  const digest = (value) => createHash("sha256").update(value).digest();
-  if (!match || !timingSafeEqual(digest(match[1]), digest(expected))) {
-    return res.status(401).json({ error: "Token de administrador inválido o ausente." });
-  }
-  next();
-}
 
 function parseId(req, res, next) {
   const id = Number(req.params.id);

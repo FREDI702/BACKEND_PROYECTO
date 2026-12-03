@@ -90,10 +90,24 @@ test("Swagger JSON export stays in sync and routes are unique", () => {
   const paths = Object.keys(openapi.paths);
   assert.equal(new Set(paths).size, paths.length);
   assert.deepEqual(paths.sort(), [
+    "/api/carrito",
+    "/api/carrito/{id}",
+    "/api/detalles-recepcion",
+    "/api/detalles-recepcion/{id}",
+    "/api/detalles-venta",
+    "/api/detalles-venta/{id}",
     "/api/edad/{anio}",
+    "/api/envios",
+    "/api/envios/{id}",
     "/api/productos",
     "/api/productos/{id}",
+    "/api/recepciones",
+    "/api/recepciones/{id}",
     "/api/saludo",
+    "/api/usuarios",
+    "/api/usuarios/{id}",
+    "/api/ventas",
+    "/api/ventas/{id}",
     "/api/yo",
   ]);
 });

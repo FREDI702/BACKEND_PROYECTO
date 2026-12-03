@@ -238,3 +238,63 @@ module.exports.paths["/api/productos/{id}"] = {
     responses: { 204: { description: "Producto eliminado" }, ...errors, 404: { description: "Producto no encontrado" }, 409: { description: "Producto con registros asociados" } },
   },
 };
+
+// Tablas restantes: todas exigen el token de administrador.
+const str = (example, extra = {}) => ({ type: "string", example, ...extra });
+const int = (example) => ({ type: "integer", minimum: 1, example });
+const num = (example) => ({ type: "number", example });
+const date = (example) => ({ type: "string", format: "date-time", example });
+const recursos = [
+  {
+    tag: "Usuarios", path: "/api/usuarios", singular: "usuario", required: ["nombre", "correo", "contrasena", "rol"],
+    input: { nombre: str("Ana Torres"), correo: str("ana@correo.com", { format: "email" }), contrasena: str("ClaveSegura123", { minLength: 8, writeOnly: true }), rol: str("cliente") },
+    output: { nombre: str("Ana Torres"), correo: str("ana@correo.com"), rol: str("cliente") },
+    nota: "La contraseña se guarda con hash y nunca se devuelve.",
+  },
+  {
+    tag: "Ventas", path: "/api/ventas", singular: "venta", required: ["cliente", "total", "metodoPago", "estadoPago"],
+    input: { usuarioId: { ...int(1), nullable: true }, cliente: str("Ana Torres"), fecha: date("2026-12-03T10:00:00"), total: num(248), metodoPago: str("Yape"), estadoPago: str("Pagado") },
+  },
+  {
+    tag: "Detalles de venta", path: "/api/detalles-venta", singular: "detalle de venta", required: ["ventaId", "productoId", "nombre", "precioUnitario", "cantidad"],
+    input: { ventaId: int(1), productoId: int(1), nombre: str("Néctar de Cairo"), precioUnitario: num(189.9), cantidad: int(2) },
+  },
+  {
+    tag: "Envíos", path: "/api/envios", singular: "envío", required: ["ventaId", "nombreCliente", "direccion", "ciudad", "telefono", "estado", "fecha"],
+    input: { ventaId: int(1), nombreCliente: str("Ana Torres"), direccion: str("Av. Lima 123"), ciudad: str("Lima"), telefono: str("987654321"), estado: str("En camino"), fecha: date("2026-12-04T09:00:00") },
+  },
+  {
+    tag: "Recepciones", path: "/api/recepciones", singular: "recepción", required: ["fecha", "proveedor"],
+    input: { fecha: date("2026-12-03T08:00:00"), proveedor: str("Distribuidora Aroma") },
+  },
+  {
+    tag: "Detalles de recepción", path: "/api/detalles-recepcion", singular: "detalle de recepción", required: ["recepcionId", "productoId", "nombre", "cantidad", "estadoProducto"],
+    input: { recepcionId: int(1), productoId: int(1), nombre: str("Néctar de Cairo"), cantidad: int(10), estadoProducto: str("Nuevo") },
+  },
+  {
+    tag: "Carrito", path: "/api/carrito", singular: "ítem del carrito", required: ["usuarioId", "productoId", "cantidad"],
+    input: { usuarioId: int(1), productoId: int(1), cantidad: int(1) },
+  },
+];
+const protegido = { security: [{ adminToken: [] }] };
+for (const r of recursos) {
+  const entrada = { type: "object", properties: r.input };
+  const salida = { type: "object", properties: { id: { type: "integer", example: 1 }, ...(r.output || r.input) } };
+  const noEncontrado = { description: `${r.singular[0].toUpperCase()}${r.singular.slice(1)} no encontrado` };
+  const conflicto = { description: "Valor único repetido o registros asociados" };
+  const writeBody = (required) => body({ ...entrada, ...(required ? { required: r.required } : {}) });
+  module.exports.paths[r.path] = {
+    get: { tags: [r.tag], summary: `Lista ${r.tag.toLowerCase()}`, ...protegido, responses: { 200: jsonResponse("Lista", { type: "array", items: salida }), 401: errors[401], 503: errors[503] } },
+    post: {
+      tags: [r.tag], summary: `Crea ${r.singular}`, ...(r.nota ? { description: r.nota } : {}), ...protegido, requestBody: writeBody(true),
+      responses: { 201: jsonResponse("Creado", salida), ...errors, 409: conflicto },
+    },
+  };
+  module.exports.paths[`${r.path}/{id}`] = {
+    parameters: [idParameter],
+    get: { tags: [r.tag], summary: `Obtiene ${r.singular}`, ...protegido, responses: { 200: jsonResponse("Registro", salida), 400: errors[400], 401: errors[401], 404: noEncontrado } },
+    put: { tags: [r.tag], summary: `Reemplaza ${r.singular}`, ...protegido, requestBody: writeBody(true), responses: { 200: jsonResponse("Actualizado", salida), ...errors, 404: noEncontrado, 409: conflicto } },
+    patch: { tags: [r.tag], summary: `Actualiza campos de ${r.singular}`, ...protegido, requestBody: writeBody(false), responses: { 200: jsonResponse("Actualizado", salida), ...errors, 404: noEncontrado, 409: conflicto } },
+    delete: { tags: [r.tag], summary: `Elimina ${r.singular}`, ...protegido, responses: { 204: { description: "Eliminado" }, ...errors, 404: noEncontrado, 409: conflicto } },
+  };
+}
