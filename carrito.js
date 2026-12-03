@@ -1,9 +1,10 @@
-// 1. Creen un carrito con cuatro productos
+// 1. Creen un carrito con cinco productos
 const productos = [
   { nombre: "Polera", precio: 35 },
   { nombre: "Sombrero", precio: 20 },
   { nombre: "Zapatillas", precio: 120 },
   { nombre: "Mochila", precio: 80 },
+  { nombre: "Gorra", precio: 25 },
 ];
 
 // 2. Muestren cuántos productos hay usando length
