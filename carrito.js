@@ -1,18 +1,21 @@
+// 1. Creen un carrito con cuatro productos
 const productos = [
-  { nombre: "Mango", precio: 3 },
-  { nombre: "Pacay", precio: 1 },
-  { nombre: "Manzana", precio: 2 },
-  { nombre: "Pera", precio: 4 },
+  { nombre: "Polera", precio: 35 },
+  { nombre: "Sombrero", precio: 20 },
+  { nombre: "Zapatillas", precio: 120 },
+  { nombre: "Mochila", precio: 80 },
 ];
 
-console.log("Cantidad de productos:", productos.length);
-console.log("Primer producto:", productos[0]);
-console.log("Último producto:", productos[productos.length - 1]);
+// 2. Muestren cuántos productos hay usando length
+console.log("Cantidad de productos: " + productos.length);
 
+// 3. Muestren el primer y último producto
+console.log("Primer producto:", productos[0].nombre);
+console.log("Último producto:", productos[productos.length - 1].nombre);
+
+// 4. Calculen el total usando for
 let total = 0;
-
 for (let i = 0; i < productos.length; i++) {
   total += productos[i].precio;
 }
-
-console.log("Total:", total);
+console.log("Total a pagar: " + total);
