@@ -1,9 +1,4 @@
-// Carrito de una tienda de perfumes: 5 perfumes con nombre, imagen, precio y cantidad.
-const rosa = "\x1b[38;5;212m"; // rosado
-const lila = "\x1b[38;5;183m"; // lila
-const dorado = "\x1b[38;5;220m"; // dorado
-const reset = "\x1b[0m";
-
+// 1. Creen un carrito con cinco productos (perfumes)
 const productos = [
   { nombre: "Rosa Imperial", imagen: "img/rosa-imperial.jpg", precio: 60, cantidad: 1 },
   { nombre: "Lila Nocturno", imagen: "img/lila-nocturno.jpg", precio: 45, cantidad: 2 },
@@ -12,18 +7,16 @@ const productos = [
   { nombre: "Peonía Suave", imagen: "img/peonia-suave.jpg", precio: 40, cantidad: 1 },
 ];
 
-console.log(`${dorado}✦ Boutique de Perfumes ✦${reset}`);
-console.log(`${lila}Cantidad de productos: ${productos.length}${reset}`);
-console.log(`${lila}Primer producto: ${productos[0].nombre}${reset}`);
-console.log(`${lila}Último producto: ${productos[productos.length - 1].nombre}${reset}\n`);
+// 2. Muestren cuántos productos hay usando length
+console.log("Cantidad de productos: " + productos.length);
 
+// 3. Muestren el primer y último producto
+console.log("Primer producto:", productos[0].nombre);
+console.log("Último producto:", productos[productos.length - 1].nombre);
+
+// 4. Calculen el total usando for (precio x cantidad)
 let total = 0;
 for (let i = 0; i < productos.length; i++) {
-  const p = productos[i];
-  const subtotal = p.precio * p.cantidad;
-  total += subtotal;
-  console.log(`${rosa}${p.nombre}${reset} (${p.imagen})`);
-  console.log(`  S/ ${p.precio} x ${p.cantidad} = ${dorado}S/ ${subtotal}${reset}`);
+  total += productos[i].precio * productos[i].cantidad;
 }
-
-console.log(`\n${dorado}Total a pagar: S/ ${total}${reset}`);
+console.log("Total a pagar: " + total);
