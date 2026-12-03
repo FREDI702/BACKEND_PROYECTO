@@ -1,5 +1,6 @@
 const express = require("express");
 const { createHash, timingSafeEqual } = require("node:crypto");
+const createProductosController = require("../controllers/productos.controller");
 
 const fields = ["nombre", "marca", "categoria", "presentacion", "precio", "stock", "vendidos", "imagen", "fecha"];
 const optionalText = ["marca", "categoria", "presentacion", "imagen"];
@@ -95,45 +96,14 @@ function validateProduct(req, res, next) {
 
 function createProductosRouter(client) {
   const router = express.Router();
-  const database = () => client || require("../lib/prisma");
+  const ctrl = createProductosController(client);
 
-  router.get("/", async (req, res) => {
-    const productos = await database().producto.findMany({ orderBy: { id: "asc" } });
-    res.json(productos);
-  });
-  router.get("/:id", parseId, async (req, res) => {
-    const producto = await database().producto.findUnique({ where: { id: req.productoId } });
-    if (!producto) return res.status(404).json({ error: "Producto no encontrado." });
-    res.json(producto);
-  });
-  router.post("/", authorize, validateProduct, async (req, res) => {
-    const producto = await database().producto.create({ data: req.productoData });
-    res.status(201).json(producto);
-  });
-  router.put("/:id", authorize, parseId, validateProduct, update);
-  router.patch("/:id", authorize, parseId, validateProduct, update);
-  router.delete("/:id", authorize, parseId, async (req, res, next) => {
-    try {
-      await database().producto.delete({ where: { id: req.productoId } });
-      res.status(204).end();
-    } catch (error) {
-      if (error.code === "P2025") return res.status(404).json({ error: "Producto no encontrado." });
-      if (error.code === "P2003") return res.status(409).json({ error: "El producto tiene registros asociados y no se puede eliminar." });
-      next(error);
-    }
-  });
-  async function update(req, res, next) {
-    try {
-      const producto = await database().producto.update({
-        where: { id: req.productoId },
-        data: req.productoData,
-      });
-      res.json(producto);
-    } catch (error) {
-      if (error.code === "P2025") return res.status(404).json({ error: "Producto no encontrado." });
-      next(error);
-    }
-  }
+  router.get("/", ctrl.listar);
+  router.get("/:id", parseId, ctrl.obtener);
+  router.post("/", authorize, validateProduct, ctrl.crear);
+  router.put("/:id", authorize, parseId, validateProduct, ctrl.actualizar);
+  router.patch("/:id", authorize, parseId, validateProduct, ctrl.actualizar);
+  router.delete("/:id", authorize, parseId, ctrl.eliminar);
   return router;
 }
 
