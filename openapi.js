@@ -228,9 +228,9 @@ module.exports.paths["/api/productos/{id}"] = {
   put: {
     tags: ["CRUD"],
     summary: "Reemplaza los datos editables de un producto",
-    description: "Envía el registro completo. Los textos opcionales omitidos se restablecen a null; stock omitido vale 0; vendidos se conserva si se omite.",
+    description: "Envía el registro completo con stock. Los textos opcionales omitidos se restablecen a null; vendidos se conserva si se omite.",
     security: [{ adminToken: [] }],
-    requestBody: body(inputSchema(["nombre", "precio", "stock", "fecha"]), controllers.productos.ejemplosPost),
+    requestBody: body(inputSchema(["nombre", "precio", "stock", "fecha"]), controllers.productos.ejemplosPost.map((ejemplo) => ({ stock: 0, ...ejemplo }))),
     responses: { 200: jsonResponse("Producto actualizado", productSchema), ...errors, 404: { description: "Producto no encontrado" } },
   },
   patch: {

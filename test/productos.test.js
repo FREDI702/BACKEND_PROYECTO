@@ -2,6 +2,7 @@
 const { before, after, test } = require("node:test");
 const express = require("express");
 const createRouter = require("../src/routes/productos.routes");
+const validarProducto = require("../validar");
 
 const calls = [];
 const product = { id: 1, nombre: "Ejemplo", precio: "159.90", stock: 12, fecha: new Date("2026-12-03T15:00:00Z") };
@@ -54,6 +55,26 @@ function request(path, method, data, token = "test-only-token") {
     ...(data !== undefined ? { body: JSON.stringify(data) } : {}),
   });
 }
+
+test("validar.js valida productos con el middleware compartido", () => {
+  const req = { body: { nombre: "Perfume", precio: 50, fecha: "2026-12-03" } };
+  let continuado = false;
+  validarProducto(req, {}, () => { continuado = true; });
+  assert.equal(continuado, true);
+  assert.equal(req.body.stock, 0);
+  assert.ok(req.body.fecha instanceof Date);
+
+  const invalido = { body: { nombre: "", precio: -1, fecha: "2026-12-03" } };
+  let status;
+  let respuesta;
+  const res = {
+    status(code) { status = code; return this; },
+    json(body) { respuesta = body; },
+  };
+  validarProducto(invalido, res, () => assert.fail("No debe aceptar datos inválidos"));
+  assert.equal(status, 400);
+  assert.equal(respuesta.error, "Datos inválidos");
+});
 
 test("listar y obtener productos, validar ID y responder 404", async () => {
   assert.equal((await (await request("", "GET")).json())[0].id, 1);
@@ -110,6 +131,11 @@ test("rechaza datos inválidos con 400 y detalles antes de escribir", async () =
 
 test("PUT reemplaza datos editables y PATCH modifica solo los campos enviados", async () => {
   assert.equal((await request("/1", "PUT", { stock: 3 })).status, 400);
+  const count = calls.length;
+  assert.equal((await request("/1", "PUT", {
+    nombre: "Nuevo", precio: 3.5, fecha: "2026-12-03",
+  })).status, 400);
+  assert.equal(calls.length, count);
   assert.equal((await request("/1", "PUT", {
     nombre: "Nuevo", precio: 3.5, stock: 3, fecha: "2026-12-03T15:00:00Z",
   })).status, 200);
@@ -123,8 +149,18 @@ test("PUT reemplaza datos editables y PATCH modifica solo los campos enviados", 
   assert.equal((await request("/1", "PATCH", { precio: -1 })).status, 400);
   assert.equal((await request("/2", "PATCH", { stock: 7 })).status, 404);
   assert.equal((await request("/99", "PUT", {
-    nombre: "Nuevo", precio: 3.5, fecha: "2026-12-03T15:00:00Z",
+    nombre: "Nuevo", precio: 3.5, stock: 3, fecha: "2026-12-03T15:00:00Z",
   })).status, 404);
+});
+test("los ejemplos PUT de productos incluyen stock y son válidos", () => {
+  const { productoPutSchema } = require("../src/schemas/producto.schema");
+  const put = require("../openapi").paths["/api/productos/{id}"].put;
+  const ejemplos = Object.values(put.requestBody.content["application/json"].examples);
+  assert.equal(ejemplos.length, 5);
+  for (const { value } of ejemplos) {
+    assert.ok(Object.hasOwn(value, "stock"));
+    assert.ok(productoPutSchema.safeParse(value).success);
+  }
 });
 test("DELETE respeta registros asociados y detecta productos inexistentes", async () => {
   assert.equal((await request("/1", "DELETE")).status, 409);

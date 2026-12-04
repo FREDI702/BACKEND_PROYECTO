@@ -29,7 +29,7 @@ const base = z.object({
     .pipe(z.coerce.date({ error: "Fecha inválida" })),
 });
 
-// Los campos opcionales omitidos en POST/PUT no se envían a Prisma (undefined); stock vale 0 por defecto.
+// En POST, stock vale 0 si se omite.
 const productoSchema = base.extend({
   marca: texto.optional(),
   categoria: texto.optional(),
@@ -39,9 +39,11 @@ const productoSchema = base.extend({
   stock: entero.default(0),
 });
 
+const productoPutSchema = productoSchema.extend({ stock: entero });
+
 // Sin defaults: PATCH solo cambia lo que llega.
 const productoPatchSchema = base
   .partial()
   .refine((data) => Object.keys(data).length > 0, "Envía al menos un campo");
 
-module.exports = { productoSchema, productoPatchSchema };
+module.exports = { productoSchema, productoPutSchema, productoPatchSchema };
