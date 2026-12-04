@@ -2,7 +2,7 @@
 
 ## Desarrollo
 
-Instala dependencias con `npm install`. Configura `DATABASE_URL` en `.env` sin subir el archivo a Git. El proyecto necesita Node.js 24 para Prisma 7.
+Instala dependencias con `npm install`, que también genera el cliente de Prisma mediante `postinstall`. Configura `DATABASE_URL` en `.env` sin subir el archivo a Git. El proyecto necesita Node.js 24 para Prisma 7.
 
 `npm run build` genera el cliente de Prisma y aplica las migraciones pendientes (`migrate deploy`) contra `DATABASE_URL`; úsalo como Build Command en Render (`npm install && npm run build`). Ejecuta las pruebas con `npm test`, arranca con `npm start` o `npm run dev` (reinicio automático). La documentación está disponible en `/api-docs`.
 
