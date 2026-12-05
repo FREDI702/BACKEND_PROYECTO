@@ -76,6 +76,7 @@ test("product routes are mounted on the app and require authorization for writes
       headers: { "Content-Type": "application/json" },
       body: "{}",
     });
+
     assert.equal(invalidId.status, 400);
     assert.equal(unauthorized.status, 401);
   } finally {
@@ -84,12 +85,24 @@ test("product routes are mounted on the app and require authorization for writes
   }
 });
 
+test("auth routes are mounted on the app", async () => {
+  const response = await fetch(`${baseUrl}/api/auth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+  });
+  assert.equal(response.status, 400);
+});
+
 test("Swagger JSON export stays in sync and routes are unique", () => {
   assert.deepEqual(openapiJson, openapi);
 
   const paths = Object.keys(openapi.paths);
   assert.equal(new Set(paths).size, paths.length);
   assert.deepEqual(paths.sort(), [
+    "/api/auth/login",
+    "/api/auth/perfil",
+    "/api/auth/register",
     "/api/carrito",
     "/api/carrito/{id}",
     "/api/detalles-recepcion",

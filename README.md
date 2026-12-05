@@ -16,6 +16,16 @@ Los datos se validan con Zod (`src/schemas/producto.schema.js`, middleware `src/
 
 Cada tabla tiene sus propios archivos (`src/schemas`, `src/controllers`, `src/routes`) con CRUD completo y validación Zod: `/api/usuarios`, `/api/ventas`, `/api/detalles-venta`, `/api/envios`, `/api/recepciones`, `/api/detalles-recepcion` y `/api/carrito`. Contienen datos personales, por lo que **todos los métodos, incluido GET**, requieren `Authorization: Bearer <PRODUCTOS_ADMIN_TOKEN>`. Las contraseñas de `/api/usuarios` se envían como `contrasena`, se guardan con hash (scrypt) y nunca se devuelven. Un `id` de relación inexistente responde 400 y eliminar registros con dependientes responde 409.
 
+## Autenticación de usuarios
+
+Para probar en local, configura en `.env` un `JWT_SECRET` secreto y aleatorio de al menos 32 bytes, distinto de `PRODUCTOS_ADMIN_TOKEN`, y reinicia el servidor. Nunca publiques estos valores.
+
+- `POST /api/auth/register`: envía `{"nombre":"Ana Torres","correo":"ana@correo.com","contrasena":"ClaveSegura123"}`. El registro es público, crea únicamente el rol `cliente` y responde 201; un correo existente responde 409.
+- `POST /api/auth/login`: envía `{"correo":"ana@correo.com","contrasena":"ClaveSegura123"}`. Responde con un `token` JWT válido por dos horas; credenciales incorrectas responden 401.
+- `GET /api/auth/perfil`: envía `Authorization: Bearer <token JWT>` para consultar el usuario sin exponer su contraseña.
+
+Los usuarios existentes creados mediante `/api/usuarios` pueden iniciar sesión con su contraseña. El JWT de usuario solo permite consultar el perfil: las rutas existentes siguen requiriendo `PRODUCTOS_ADMIN_TOKEN`. Login y perfil responden 503 si `JWT_SECRET` no está configurado correctamente. Antes de publicar el registro y login, configura HTTPS, protección contra intentos repetidos y monitoreo.
+
 ## Migración
 
 La migración `20261203000000_producto_created_at` agrega `createdAt`. Para productos existentes representa el momento en que se aplica la migración, no su fecha real de creación. Primero respalda y prueba en una base de desarrollo. Después, para una base de destino autorizada, aplica las migraciones con `npx prisma migrate deploy --config prisma7.config.ts`; no uses `migrate dev` en producción. `npm run build` también ejecuta `migrate deploy`, así que solo debe correr contra bases autorizadas.

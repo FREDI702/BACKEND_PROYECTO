@@ -18,6 +18,7 @@ const PORT = process.env.PORT || 3000;
 
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(openapi));
 app.use(express.json());
+app.use("/api/auth", require("./src/routes/auth.routes")());
 app.use("/api/productos", productosRouter());
 for (const [ruta, modulo] of rutas) app.use(ruta, require(modulo)());
 

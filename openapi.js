@@ -202,6 +202,49 @@ idParameter.examples = Object.fromEntries([1, 2, 3, 4, 5].map((v) => [`id${v}`, 
 module.exports.components = {
   securitySchemes: {
     adminToken: { type: "http", scheme: "bearer", description: "Token configurado como PRODUCTOS_ADMIN_TOKEN." },
+    usuarioToken: { type: "http", scheme: "bearer", bearerFormat: "JWT", description: "JWT recibido al iniciar sesión; sirve para consultar el perfil." },
+  },
+};
+const authUser = {
+  type: "object",
+  properties: {
+    id: { type: "integer", example: 1 },
+    nombre: { type: "string", example: "Ana Torres" },
+    correo: { type: "string", format: "email", example: "ana@correo.com" },
+    rol: { type: "string", example: "cliente" },
+  },
+};
+const authInput = {
+  nombre: { type: "string", minLength: 3, maxLength: 255, example: "Ana Torres" },
+  correo: { type: "string", format: "email", maxLength: 255, example: "ana@correo.com" },
+  contrasena: { type: "string", minLength: 8, maxLength: 128, writeOnly: true },
+};
+module.exports.paths["/api/auth/register"] = {
+  post: {
+    tags: ["Autenticación"], summary: "Registra una cuenta de cliente",
+    requestBody: body({ type: "object", properties: authInput, required: ["nombre", "correo", "contrasena"] }),
+    responses: { 201: jsonResponse("Usuario creado", authUser), 400: errors[400], 409: { description: "Correo ya registrado" } },
+  },
+};
+module.exports.paths["/api/auth/login"] = {
+  post: {
+    tags: ["Autenticación"], summary: "Inicia sesión",
+    requestBody: body({
+      type: "object",
+      properties: { correo: authInput.correo, contrasena: { ...authInput.contrasena, minLength: 1 } },
+      required: ["correo", "contrasena"],
+    }),
+    responses: {
+      200: jsonResponse("JWT válido por dos horas", { type: "object", properties: { token: { type: "string" } } }),
+      400: errors[400], 401: { description: "Credenciales inválidas" }, 503: { description: "JWT_SECRET no configurado correctamente" },
+    },
+  },
+};
+module.exports.paths["/api/auth/perfil"] = {
+  get: {
+    tags: ["Autenticación"], summary: "Consulta el perfil del usuario autenticado",
+    security: [{ usuarioToken: [] }],
+    responses: { 200: jsonResponse("Perfil", authUser), 401: errors[401], 503: { description: "JWT_SECRET no configurado correctamente" } },
   },
 };
 module.exports.paths["/api/productos"] = {
