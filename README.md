@@ -19,3 +19,11 @@ Cada tabla tiene sus propios archivos (`src/schemas`, `src/controllers`, `src/ro
 ## Migración
 
 La migración `20261203000000_producto_created_at` agrega `createdAt`. Para productos existentes representa el momento en que se aplica la migración, no su fecha real de creación. Primero respalda y prueba en una base de desarrollo. Después, para una base de destino autorizada, aplica las migraciones con `npx prisma migrate deploy --config prisma7.config.ts`; no uses `migrate dev` en producción. `npm run build` también ejecuta `migrate deploy`, así que solo debe correr contra bases autorizadas.
+
+## Evidencias de la práctica CRUD
+
+En `/api-docs`, pulsa **Authorize** y escribe el valor de `PRODUCTOS_ADMIN_TOKEN`. Prueba `POST /api/productos` con nombre, precio, stock y fecha válidos; debe responder 201. Prueba otro POST con nombre vacío y precio negativo; debe responder 400 con detalles. Captura ambas respuestas sin mostrar el token.
+
+Con el id creado, prueba PATCH (`{"stock":7}`), PUT con un id inexistente, DELETE del producto de prueba y GET del mismo id: las respuestas esperadas son 200, 404, 204 y 404, respectivamente. Comprueba los cambios en Neon. Estas pruebas modifican la base configurada; elimina únicamente el producto creado para la prueba.
+
+La entrega solicita la URL pública de Swagger, las capturas del 201 y 400, y el enlace al commit del CRUD. La colección `docs/postman-collection.json` ofrece las mismas pruebas en Postman: configura `base` y el token en sus variables sin compartirlos. Sus peticiones de limpieza eliminan los registros de prueba creados por la colección.
