@@ -64,13 +64,35 @@ const productos = [
   }),
 ];
 
+const categorias = [
+  request("Listar categorías con productos", "GET", "/api/categorias", {
+    tests: [test("Lista categorías", `pm.response.to.have.status(200); pm.expect(${json}).to.be.an("array");`)],
+  }),
+  request("Crear categoría", "POST", "/api/categorias", {
+    token: "tokenAdmin", body: { nombre: "{{nombreCategoria}}" },
+    pre: ["pm.environment.set('nombreCategoria', 'Postman ' + Date.now());"],
+    tests: [test("Crea categoría: 201", `pm.response.to.have.status(201); pm.environment.set("categoriaId", String(${json}.id));`)],
+  }),
+  request("Obtener categoría con productos", "GET", "/api/categorias/{{categoriaId}}", {
+    tests: [test("Incluye productos relacionados", `pm.response.to.have.status(200); pm.expect(${json}.productos).to.be.an("array");`)],
+  }),
+  request("Actualizar categoría", "PUT", "/api/categorias/{{categoriaId}}", {
+    token: "tokenAdmin", body: { nombre: "{{nombreCategoriaActualizada}}" },
+    pre: ["pm.environment.set('nombreCategoriaActualizada', 'Editada ' + Date.now());"],
+    tests: [test("Actualiza categoría: 200", "pm.response.to.have.status(200);")],
+  }),
+  request("Eliminar categoría", "DELETE", "/api/categorias/{{categoriaId}}", {
+    token: "tokenAdmin", tests: [test("Elimina categoría: 204", "pm.response.to.have.status(204);")],
+  }),
+];
+
 const collection = {
   info: { name: "Proyecto Final API", description: "Pruebas de autenticación, roles, productos paginados y relación con categorías.", schema: "https://schema.getpostman.com/json/collection/v2.1.0/collection.json" },
-  item: [{ name: "Auth", item: auth }, { name: "Productos", item: productos }],
+  item: [{ name: "Auth", item: auth }, { name: "Categorías", item: categorias }, { name: "Productos", item: productos }],
 };
 fs.writeFileSync(path.join(postmanDir, "Proyecto_Final_API.postman_collection.json"), JSON.stringify(collection, null, 2) + "\n");
 
 for (const [name, baseUrl] of [["Local", "http://localhost:3000"], ["Render", "https://tu-api.onrender.com"]]) {
-  const values = { baseUrl, correoUsuario: "", contrasenaUsuario: "", correoAdmin: "", contrasenaAdmin: "", tokenUsuario: "", tokenAdmin: "", productoId: "" };
+  const values = { baseUrl, correoUsuario: "", contrasenaUsuario: "", correoAdmin: "", contrasenaAdmin: "", tokenUsuario: "", tokenAdmin: "", productoId: "", categoriaId: "", nombreCategoria: "", nombreCategoriaActualizada: "" };
   fs.writeFileSync(path.join(postmanDir, `${name}.postman_environment.json`), JSON.stringify({ name: `Proyecto Final API - ${name}`, values: Object.entries(values).map(([key, value]) => ({ key, value, enabled: true, type: "default" })), _postman_variable_scope: "environment", _postman_exported_using: "Postman/11" }, null, 2) + "\n");
 }
