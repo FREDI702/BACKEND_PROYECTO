@@ -6,7 +6,7 @@ const entero = z.number({ error: "Debe ser un número" }).int("Debe ser un enter
 const base = z.object({
   nombre: z.string({ error: "El nombre es obligatorio" }).trim().min(3, "Mínimo 3 caracteres").max(255, "Máximo 255 caracteres"),
   marca: texto,
-  categoria: texto,
+  categoriaId: z.number({ error: "Debe ser un número" }).int().positive().nullable(),
   presentacion: texto,
   precio: z
     .number({ error: "Debe ser un número" })
@@ -32,7 +32,7 @@ const base = z.object({
 // En POST, stock vale 0 si se omite.
 const productoSchema = base.extend({
   marca: texto.optional(),
-  categoria: texto.optional(),
+  categoriaId: z.number({ error: "Debe ser un número" }).int().positive().nullable().optional(),
   presentacion: texto.optional(),
   imagen: texto.optional(),
   vendidos: entero.optional(),

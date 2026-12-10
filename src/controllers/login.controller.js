@@ -14,7 +14,7 @@ module.exports = (client) => {
       if (!usuario || !(await verificarContrasena(contrasena, usuario.contrasenaHash))) {
         return res.status(401).json({ error: "Credenciales inválidas." });
       }
-      const token = jwt.sign({}, secret, { algorithm: "HS256", subject: String(usuario.id), expiresIn: "2h" });
+      const token = jwt.sign({ rol: usuario.rol }, secret, { algorithm: "HS256", subject: String(usuario.id), expiresIn: "2h" });
       res.json({ token });
     } catch (error) { next(error); }
   };

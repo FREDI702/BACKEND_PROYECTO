@@ -12,6 +12,7 @@ const rutas = [
   ["/api/recepciones", "./src/routes/recepciones.routes"],
   ["/api/detalles-recepcion", "./src/routes/detalles-recepcion.routes"],
   ["/api/carrito", "./src/routes/carrito.routes"],
+  ["/api/categorias", "./src/routes/categorias.routes"],
 ];
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -21,6 +22,17 @@ app.use(express.json());
 app.use("/api/auth", require("./src/routes/auth.routes")());
 app.use("/api/productos", productosRouter());
 for (const [ruta, modulo] of rutas) app.use(ruta, require(modulo)());
+app.get("/health", (req, res) => res.json({ status: "ok" }));
+app.get("/api/saludo", (req, res) => res.json({ mensaje: "Hola desde mi API" }));
+app.get("/api/yo", (req, res) => res.json({ nombre: "FREDI", carrera: "Ingeniero de software" }));
+app.get("/api/edad/:anio", (req, res) => {
+  const anio = Number(req.params.anio);
+  const actual = new Date().getFullYear();
+  if (!Number.isInteger(anio) || anio < 1900 || anio > actual) {
+    return res.status(400).json({ error: `El año debe ser un número entre 1900 y ${actual}.` });
+  }
+  res.json({ anioNacimiento: anio, edad: actual - anio, aproximada: true });
+});
 
 app.get("/", (req, res) => {
   res.redirect("/api-docs");

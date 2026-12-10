@@ -1,5 +1,5 @@
 const express = require("express");
-const { authorize, parseId } = require("../middlewares/auth");
+const { autenticar, permitir, parseId } = require("../middlewares/auth");
 const validar = require("../middlewares/validar");
 
 // Controlador CRUD genérico: cada tabla lo configura en su propio archivo.
@@ -72,7 +72,7 @@ function crearRutas(ctrl, { schema, patchSchema, nullables = [] }) {
     next();
   };
 
-  router.use(authorize);
+  router.use(autenticar, permitir("admin"));
   router.get("/", ctrl.listar);
   router.get("/:id", parseId, ctrl.obtener);
   router.post("/", validar(schema), ctrl.crear);

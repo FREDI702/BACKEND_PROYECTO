@@ -64,7 +64,7 @@ test("registro público valida datos, protege el rol y almacena el hash existent
   const response = await request("/register", "POST", datos);
   assert.equal(response.status, 201);
   assert.deepEqual(await response.json(), { id: 1, nombre: "Ana Torres", correo: "ana@correo.com", rol: "cliente" });
-  assert.match(usuarios[0].contrasenaHash, /^scrypt\$/);
+  assert.match(usuarios[0].contrasenaHash, /^\$2[aby]\$/);
   assert.equal(await verificarContrasena(datos.contrasena, usuarios[0].contrasenaHash), true);
   assert.equal((await request("/register", "POST", datos)).status, 409);
   assert.equal((await request("/login", "POST", { correo: datos.correo, contrasena: datos.contrasena })).status, 200);

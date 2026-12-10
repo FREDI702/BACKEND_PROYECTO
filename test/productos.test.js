@@ -1,6 +1,7 @@
 ﻿const assert = require("node:assert/strict");
 const { before, after, test } = require("node:test");
 const express = require("express");
+const jwt = require("jsonwebtoken");
 const createRouter = require("../src/routes/productos.routes");
 const validarProducto = require("../validar");
 
@@ -8,7 +9,8 @@ const calls = [];
 const product = { id: 1, nombre: "Ejemplo", precio: "159.90", stock: 12, fecha: new Date("2026-12-03T15:00:00Z") };
 const db = {
   producto: {
-    findMany: async (args) => { calls.push(["findMany", args]); return [product]; },
+    findMany: async (args) => { calls.push(["findMany", args]); return [{ ...product, categoria: null }]; },
+    count: async (args) => { calls.push(["count", args]); return 1; },
     findUnique: async (args) => { calls.push(["findUnique", args]); return args.where.id === 1 ? product : null; },
     create: async (args) => { calls.push(["create", args]); return { id: 2, ...args.data }; },
     update: async (args) => {
@@ -23,14 +25,18 @@ const db = {
       return product;
     },
   },
+  $transaction: (operations) => Promise.all(operations),
 };
 
 let server;
 let base;
-const previousToken = process.env.PRODUCTOS_ADMIN_TOKEN;
+const previousSecret = process.env.JWT_SECRET;
+const secret = "test-only-jwt-secret-at-least-32-bytes";
+const adminToken = jwt.sign({ rol: "admin" }, secret, { subject: "1" });
+const userToken = jwt.sign({ rol: "cliente" }, secret, { subject: "2" });
 
 before(async () => {
-  process.env.PRODUCTOS_ADMIN_TOKEN = "test-only-token";
+  process.env.JWT_SECRET = secret;
   const app = express();
   app.use(express.json());
   app.use("/api/productos", createRouter(db));
@@ -40,12 +46,12 @@ before(async () => {
 });
 
 after(async () => {
-  if (previousToken === undefined) delete process.env.PRODUCTOS_ADMIN_TOKEN;
-  else process.env.PRODUCTOS_ADMIN_TOKEN = previousToken;
+  if (previousSecret === undefined) delete process.env.JWT_SECRET;
+  else process.env.JWT_SECRET = previousSecret;
   await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
 });
 
-function request(path, method, data, token = "test-only-token") {
+function request(path, method, data, token = adminToken) {
   return fetch(base + path, {
     method,
     headers: {
@@ -77,18 +83,33 @@ test("validar.js valida productos con el middleware compartido", () => {
 });
 
 test("listar y obtener productos, validar ID y responder 404", async () => {
-  assert.equal((await (await request("", "GET")).json())[0].id, 1);
+  const listado = await (await request("", "GET")).json();
+  assert.equal(listado.data[0].id, 1);
+  assert.equal(listado.meta.total, 1);
+  assert.equal(calls.findLast((c) => c[0] === "findMany")[1].include.categoria, true);
   assert.equal((await request("/1", "GET")).status, 200);
   assert.equal((await request("/2", "GET")).status, 404);
   assert.equal((await request("/1e2", "GET")).status, 400);
 });
 
+test("el listado combina filtros y limita páginas inválidas", async () => {
+  assert.equal((await request("?page=2&limit=5&categoriaId=3&nombre=polo", "GET")).status, 200);
+  const args = calls.findLast((c) => c[0] === "findMany")[1];
+  assert.equal(args.skip, 5);
+  assert.equal(args.take, 5);
+  assert.deepEqual(args.where, { categoriaId: 3, nombre: { contains: "polo", mode: "insensitive" } });
+  for (const query of ["?page=0", "?limit=51", "?categoriaId=no", "?nombre=%20%20"]) {
+    assert.equal((await request(query, "GET")).status, 400, query);
+  }
+});
+
 test("las escrituras requieren configuración y token correcto", async () => {
-  delete process.env.PRODUCTOS_ADMIN_TOKEN;
+  delete process.env.JWT_SECRET;
   assert.equal((await request("", "POST", {})).status, 503);
-  process.env.PRODUCTOS_ADMIN_TOKEN = "test-only-token";
+  process.env.JWT_SECRET = secret;
   assert.equal((await request("", "POST", {}, "")).status, 401);
   assert.equal((await request("", "POST", {}, "incorrecto")).status, 401);
+  assert.equal((await request("/1", "DELETE", undefined, userToken)).status, 403);
 });
 
 test("crear convierte la fecha, aplica stock 0 por defecto y devuelve 201", async () => {

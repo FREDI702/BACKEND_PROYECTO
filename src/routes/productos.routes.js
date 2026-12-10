@@ -1,10 +1,10 @@
 ﻿const express = require("express");
 const createProductosController = require("../controllers/productos.controllers");
 const validar = require("../middlewares/validar");
-const { authorize } = require("../middlewares/auth");
+const { autenticar, permitir } = require("../middlewares/auth");
 const { productoSchema, productoPutSchema, productoPatchSchema } = require("../schemas/producto.schema");
 
-const optionalText = ["marca", "categoria", "presentacion", "imagen"];
+const optionalText = ["marca", "categoriaId", "presentacion", "imagen"];
 
 function parseId(req, res, next) {
   const id = Number(req.params.id);
@@ -29,10 +29,10 @@ function createProductosRouter(client) {
 
   router.get("/", ctrl.listar);
   router.get("/:id", parseId, ctrl.obtener);
-  router.post("/", authorize, validar(productoSchema), ctrl.crear);
-  router.put("/:id", authorize, parseId, validar(productoPutSchema), reemplazarOpcionales, ctrl.actualizar);
-  router.patch("/:id", authorize, parseId, validar(productoPatchSchema), ctrl.actualizar);
-  router.delete("/:id", authorize, parseId, ctrl.eliminar);
+  router.post("/", autenticar, validar(productoSchema), ctrl.crear);
+  router.put("/:id", autenticar, permitir("admin"), parseId, validar(productoPutSchema), reemplazarOpcionales, ctrl.actualizar);
+  router.patch("/:id", autenticar, permitir("admin"), parseId, validar(productoPatchSchema), ctrl.actualizar);
+  router.delete("/:id", autenticar, permitir("admin"), parseId, ctrl.eliminar);
   return router;
 }
 

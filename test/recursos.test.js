@@ -1,9 +1,11 @@
 const assert = require("node:assert/strict");
 const { before, after, test } = require("node:test");
 const express = require("express");
+const jwt = require("jsonwebtoken");
 
-const TOKEN = "test-only-token";
-const previousToken = process.env.PRODUCTOS_ADMIN_TOKEN;
+const SECRET = "test-only-jwt-secret-at-least-32-bytes";
+const TOKEN = jwt.sign({ rol: "admin" }, SECRET, { subject: "1" });
+const previousSecret = process.env.JWT_SECRET;
 const calls = [];
 
 function fakeModel(nombre) {
@@ -40,7 +42,7 @@ let server;
 let base;
 
 before(async () => {
-  process.env.PRODUCTOS_ADMIN_TOKEN = TOKEN;
+  process.env.JWT_SECRET = SECRET;
   const app = express();
   app.use(express.json());
   for (const [ruta] of recursos) {
@@ -52,8 +54,8 @@ before(async () => {
 });
 
 after(async () => {
-  if (previousToken === undefined) delete process.env.PRODUCTOS_ADMIN_TOKEN;
-  else process.env.PRODUCTOS_ADMIN_TOKEN = previousToken;
+  if (previousSecret === undefined) delete process.env.JWT_SECRET;
+  else process.env.JWT_SECRET = previousSecret;
   await new Promise((resolve, reject) => server.close((e) => (e ? reject(e) : resolve())));
 });
 
@@ -96,7 +98,7 @@ test("usuarios: la contraseña se guarda con hash y no se devuelve", async () =>
   assert.equal(cuerpo.contrasenaHash, undefined);
   assert.equal(cuerpo.contrasena, undefined);
   const guardado = calls.findLast((c) => c[1] === "create" && c[0] === "usuario")[2];
-  assert.match(guardado.contrasenaHash, /^scrypt\$[0-9a-f]+\$[0-9a-f]+$/);
+  assert.match(guardado.contrasenaHash, /^\$2[aby]\$12\$/);
   assert.equal(guardado.correo, "ana@correo.com");
   assert.equal(guardado.contrasena, undefined);
   assert.equal((await (await request("usuarios", "/1", "GET")).json()).contrasenaHash, undefined);

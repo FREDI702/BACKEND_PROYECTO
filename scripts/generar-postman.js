@@ -1,0 +1,76 @@
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const postmanDir = path.join(root, "postman");
+fs.mkdirSync(postmanDir, { recursive: true });
+
+const test = (name, assertions) => `pm.test(${JSON.stringify(name)}, function () { ${assertions} });`;
+const json = "pm.response.json()";
+const request = (name, method, url, { token, body, tests = [], pre = [] } = {}) => ({
+  name,
+  event: [
+    ...(pre.length ? [{ listen: "prerequest", script: { type: "text/javascript", exec: pre } }] : []),
+    ...(tests.length ? [{ listen: "test", script: { type: "text/javascript", exec: tests } }] : []),
+  ],
+  request: {
+    method,
+    ...(token ? { auth: { type: "bearer", bearer: [{ key: "token", value: `{{${token}}}`, type: "string" }] } } : { auth: { type: "noauth" } }),
+    ...(body !== undefined ? { header: [{ key: "Content-Type", value: "application/json" }], body: { mode: "raw", raw: JSON.stringify(body, null, 2), options: { raw: { language: "json" } } } } : {}),
+    url: `{{baseUrl}}${url}`,
+  },
+});
+
+const auth = [
+  request("Login admin", "POST", "/api/auth/login", {
+    body: { correo: "{{correoAdmin}}", contrasena: "{{contrasenaAdmin}}" },
+    tests: [`pm.environment.set("tokenAdmin", ${json}.token);`],
+  }),
+  request("Login usuario", "POST", "/api/auth/login", {
+    body: { correo: "{{correoUsuario}}", contrasena: "{{contrasenaUsuario}}" },
+    tests: [test("Login correcto guarda tokenUsuario", `pm.response.to.have.status(200); pm.environment.set("tokenUsuario", ${json}.token);`)],
+  }),
+  request("Login clave incorrecta", "POST", "/api/auth/login", {
+    body: { correo: "{{correoUsuario}}", contrasena: "ClaveIncorrecta123" },
+    tests: [test("Login incorrecto responde 401", "pm.response.to.have.status(401);")],
+  }),
+];
+
+const productos = [
+  request("Crear sin token", "POST", "/api/productos", {
+    body: { nombre: "Producto sin token", precio: 9.9, fecha: "2026-12-10" },
+    tests: [test("Crear sin token responde 401", "pm.response.to.have.status(401);")],
+  }),
+  request("Crear con datos inválidos", "POST", "/api/productos", {
+    token: "tokenUsuario", body: { nombre: "", precio: -1, fecha: "2026-12-10" },
+    tests: [test("Datos inválidos responden 400", "pm.response.to.have.status(400);")],
+  }),
+  request("Crear como usuario", "POST", "/api/productos", {
+    token: "tokenUsuario", body: { nombre: "{{nombrePrueba}}", precio: 9.9, stock: 1, fecha: "2026-12-10" },
+    pre: ["pm.environment.set('nombrePrueba', 'Producto Postman ' + Date.now());"],
+    tests: [test("Usuario crea producto: 201", `pm.response.to.have.status(201); pm.environment.set("productoId", String(${json}.id));`)],
+  }),
+  request("Borrar como usuario", "DELETE", "/api/productos/{{productoId}}", {
+    token: "tokenUsuario", tests: [test("Usuario no puede borrar: 403", "pm.response.to.have.status(403);")],
+  }),
+  request("Producto inexistente", "GET", "/api/productos/2147483647", {
+    tests: [test("Producto inexistente responde 404", "pm.response.to.have.status(404);")],
+  }),
+  request("Listado paginado con categoría", "GET", "/api/productos?page=1&limit=5", {
+    tests: [test("Lista paginada con relación y meta", `pm.response.to.have.status(200); const { data, meta } = ${json}; pm.expect(data).to.be.an("array"); pm.expect(data.length).to.be.at.most(5); pm.expect(meta).to.have.property("total"); data.forEach(p => pm.expect(p).to.have.property("categoria"));`)],
+  }),
+  request("Borrar como admin", "DELETE", "/api/productos/{{productoId}}", {
+    token: "tokenAdmin", tests: [test("Admin borra producto: 204", "pm.response.to.have.status(204);")],
+  }),
+];
+
+const collection = {
+  info: { name: "Proyecto Final API", description: "Pruebas de autenticación, roles, productos paginados y relación con categorías.", schema: "https://schema.getpostman.com/json/collection/v2.1.0/collection.json" },
+  item: [{ name: "Auth", item: auth }, { name: "Productos", item: productos }],
+};
+fs.writeFileSync(path.join(postmanDir, "Proyecto_Final_API.postman_collection.json"), JSON.stringify(collection, null, 2) + "\n");
+
+for (const [name, baseUrl] of [["Local", "http://localhost:3000"], ["Render", "https://tu-api.onrender.com"]]) {
+  const values = { baseUrl, correoUsuario: "", contrasenaUsuario: "", correoAdmin: "", contrasenaAdmin: "", tokenUsuario: "", tokenAdmin: "", productoId: "" };
+  fs.writeFileSync(path.join(postmanDir, `${name}.postman_environment.json`), JSON.stringify({ name: `Proyecto Final API - ${name}`, values: Object.entries(values).map(([key, value]) => ({ key, value, enabled: true, type: "default" })), _postman_variable_scope: "environment", _postman_exported_using: "Postman/11" }, null, 2) + "\n");
+}

@@ -26,6 +26,12 @@ test("root redirects to Swagger docs", async () => {
   assert.equal(response.headers.get("location"), "/api-docs");
 });
 
+test("health check returns status for Render", async () => {
+  const response = await fetch(`${baseUrl}/health`);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { status: "ok" });
+});
+
 test("greeting endpoint returns the documented example", async () => {
   const response = await fetch(`${baseUrl}/api/saludo`);
 
@@ -105,6 +111,8 @@ test("Swagger JSON export stays in sync and routes are unique", () => {
     "/api/auth/register",
     "/api/carrito",
     "/api/carrito/{id}",
+    "/api/categorias",
+    "/api/categorias/{id}",
     "/api/detalles-recepcion",
     "/api/detalles-recepcion/{id}",
     "/api/detalles-venta",
