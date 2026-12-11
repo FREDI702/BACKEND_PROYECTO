@@ -7,7 +7,7 @@ fs.mkdirSync(postmanDir, { recursive: true });
 
 const test = (name, assertions) => `pm.test(${JSON.stringify(name)}, function () { ${assertions} });`;
 const json = "pm.response.json()";
-const request = (name, method, url, { token, body, tests = [], pre = [] } = {}) => ({
+const request = (name, method, url, { token, body, rawBody, tests = [], pre = [] } = {}) => ({
   name,
   event: [
     ...(pre.length ? [{ listen: "prerequest", script: { type: "text/javascript", exec: pre } }] : []),
@@ -16,7 +16,7 @@ const request = (name, method, url, { token, body, tests = [], pre = [] } = {}) 
   request: {
     method,
     ...(token ? { auth: { type: "bearer", bearer: [{ key: "token", value: `{{${token}}}`, type: "string" }] } } : { auth: { type: "noauth" } }),
-    ...(body !== undefined ? { header: [{ key: "Content-Type", value: "application/json" }], body: { mode: "raw", raw: JSON.stringify(body, null, 2), options: { raw: { language: "json" } } } } : {}),
+    ...(body !== undefined || rawBody !== undefined ? { header: [{ key: "Content-Type", value: "application/json" }], body: { mode: "raw", raw: rawBody ?? JSON.stringify(body, null, 2), options: { raw: { language: "json" } } } } : {}),
     url: `{{baseUrl}}${url}`,
   },
 });
@@ -96,3 +96,42 @@ for (const [name, baseUrl] of [["Local", "http://localhost:3000"], ["Render", "h
   const values = { baseUrl, correoUsuario: "", contrasenaUsuario: "", correoAdmin: "", contrasenaAdmin: "", tokenUsuario: "", tokenAdmin: "", productoId: "", categoriaId: "", nombreCategoria: "", nombreCategoriaActualizada: "" };
   fs.writeFileSync(path.join(postmanDir, `${name}.postman_environment.json`), JSON.stringify({ name: `Proyecto Final API - ${name}`, values: Object.entries(values).map(([key, value]) => ({ key, value, enabled: true, type: "default" })), _postman_variable_scope: "environment", _postman_exported_using: "Postman/11" }, null, 2) + "\n");
 }
+
+const demoCollection = {
+  info: { name: "Demo local - Categoría y productos", description: "Genera datos ficticios y verifica que GET /api/categorias/:id incluya productos relacionados. Las filas quedan en la base seleccionada hasta que se eliminen.", schema: "https://schema.getpostman.com/json/collection/v2.1.0/collection.json" },
+  item: [{
+    name: "Prueba de relación 1:N",
+    item: [
+      request("Login admin", "POST", "/api/auth/login", {
+        body: { correo: "{{correoAdmin}}", contrasena: "{{contrasenaAdmin}}" },
+        tests: [test("Admin inicia sesión", `pm.response.to.have.status(200); pm.environment.set("tokenAdmin", ${json}.token);`)],
+      }),
+      request("Crear categoría demo", "POST", "/api/categorias", {
+        token: "tokenAdmin", body: { nombre: "{{demoCategoryName}}" },
+        pre: ["pm.environment.set('demoCategoryName', 'Demo local ' + Date.now());"],
+        tests: [test("Categoría demo creada", `pm.response.to.have.status(201); pm.environment.set("demoCategoryId", String(${json}.id));`)],
+      }),
+      request("Crear producto demo relacionado", "POST", "/api/productos", {
+        token: "tokenAdmin",
+        rawBody: '{\n  "nombre": "{{demoProductName}}",\n  "marca": "Marca de prueba",\n  "categoriaId": {{demoCategoryId}},\n  "presentacion": "Unidad",\n  "precio": 45.5,\n  "stock": 4,\n  "fecha": "2026-12-10T12:00:00-05:00"\n}',
+        pre: ["pm.environment.set('demoProductName', 'Auriculares demo ' + Date.now());"],
+        tests: [test("Producto enlazado creado", `pm.response.to.have.status(201); pm.environment.set("demoProductId", String(${json}.id));`)],
+      }),
+      request("GET categoría con productos", "GET", "/api/categorias/{{demoCategoryId}}", {
+        tests: [test("La categoría devuelve el producto relacionado", `pm.response.to.have.status(200); const c = ${json}; pm.expect(c.productos).to.be.an("array"); pm.expect(c.productos.some(p => String(p.id) === pm.environment.get("demoProductId"))).to.eql(true);`)],
+      }),
+      request("GET lista de categorías", "GET", "/api/categorias", {
+        tests: [test("Lista de categorías responde 200", `pm.response.to.have.status(200); pm.expect(${json}).to.be.an("array");`)],
+      }),
+    ],
+  }],
+};
+fs.writeFileSync(path.join(postmanDir, "Demo_Relacion_Categoria.postman_collection.json"), JSON.stringify(demoCollection, null, 2) + "\n");
+
+const demoEnv = {
+  name: "Demo categoría - Local",
+  values: Object.entries({ baseUrl: "http://localhost:3000", correoAdmin: "", contrasenaAdmin: "", tokenAdmin: "", demoCategoryName: "", demoCategoryId: "", demoProductName: "", demoProductId: "" }).map(([key, value]) => ({ key, value, enabled: true, type: "default" })),
+  _postman_variable_scope: "environment",
+  _postman_exported_using: "Postman/11",
+};
+fs.writeFileSync(path.join(postmanDir, "Demo_Relacion_Categoria_Local.postman_environment.json"), JSON.stringify(demoEnv, null, 2) + "\n");
