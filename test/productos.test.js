@@ -12,10 +12,15 @@ const db = {
     findMany: async (args) => { calls.push(["findMany", args]); return [{ ...product, categoria: null }]; },
     count: async (args) => { calls.push(["count", args]); return 1; },
     findUnique: async (args) => { calls.push(["findUnique", args]); return args.where.id === 1 ? product : null; },
-    create: async (args) => { calls.push(["create", args]); return { id: 2, ...args.data }; },
+    create: async (args) => {
+      calls.push(["create", args]);
+      if (args.data.categoriaId === 2147483647) throw Object.assign(new Error("foreign key"), { code: "P2003" });
+      return { id: 2, ...args.data };
+    },
     update: async (args) => {
       calls.push(["update", args]);
       if (args.where.id !== 1) throw Object.assign(new Error("not found"), { code: "P2025" });
+      if (args.data.categoriaId === 2147483647) throw Object.assign(new Error("foreign key"), { code: "P2003" });
       return { ...product, ...args.data };
     },
     delete: async (args) => {
@@ -124,6 +129,18 @@ test("crear convierte la fecha, aplica stock 0 por defecto y devuelve 201", asyn
   assert.equal((await response.json()).precio, 159.9);
   assert.equal((await request("", "POST", { nombre: "Mouse", precio: 10, fecha: "2026-12-03T10:00:00" })).status, 201);
   assert.equal((await request("", "POST", { nombre: "Mouse", precio: 10, fecha: "2026-12-03" })).status, 201);
+});
+
+test("una categoría relacionada inexistente responde 400", async () => {
+  const response = await request("", "POST", {
+    nombre: "Producto con categoría inexistente",
+    precio: 45.5,
+    stock: 1,
+    fecha: "2026-12-11T10:00:00-05:00",
+    categoriaId: 2147483647,
+  });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: "La relación indicada no existe." });
 });
 
 test("rechaza datos inválidos con 400 y detalles antes de escribir", async () => {

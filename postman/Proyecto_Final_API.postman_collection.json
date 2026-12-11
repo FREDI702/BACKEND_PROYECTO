@@ -380,6 +380,49 @@
           }
         },
         {
+          "name": "Crear con categoría inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Relación inexistente responde 400\", function () { pm.response.to.have.status(400); pm.expect(pm.response.json().error).to.eql(\"La relación indicada no existe.\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenUsuario}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Producto relación inválida\",\n  \"precio\": 12.5,\n  \"stock\": 1,\n  \"fecha\": \"2026-12-11T10:00:00-05:00\",\n  \"categoriaId\": 2147483647\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/productos"
+          }
+        },
+        {
           "name": "Crear como usuario",
           "event": [
             {

@@ -14,6 +14,17 @@ const products = [
 ];
 
 async function main() {
+  const categoryNames = [...new Set(products.map(({ categoria }) => categoria))];
+  const categories = await Promise.all(categoryNames.map((nombre) =>
+    prisma.categoria.upsert({
+      where: { nombre },
+      update: {},
+      create: { nombre },
+      select: { id: true, nombre: true },
+    }),
+  ));
+  const categoryIdByName = new Map(categories.map(({ id, nombre }) => [nombre, id]));
+
   const names = products.map(({ nombre }) => nombre);
   const existingProducts = await prisma.producto.findMany({
     where: { nombre: { in: names } },
@@ -22,7 +33,11 @@ async function main() {
   const existingNames = new Set(existingProducts.map(({ nombre }) => nombre));
   const missingProducts = products
     .filter(({ nombre }) => !existingNames.has(nombre))
-    .map((product) => ({ ...product, fecha: new Date() }));
+    .map(({ categoria, ...product }) => ({
+      ...product,
+      categoriaId: categoryIdByName.get(categoria),
+      fecha: new Date(),
+    }));
 
   if (missingProducts.length > 0) {
     await prisma.producto.createMany({ data: missingProducts });

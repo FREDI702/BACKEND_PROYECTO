@@ -45,6 +45,11 @@ const productos = [
     token: "tokenUsuario", body: { nombre: "", precio: -1, fecha: "2026-12-10" },
     tests: [test("Datos inválidos responden 400", "pm.response.to.have.status(400);")],
   }),
+  request("Crear con categoría inexistente", "POST", "/api/productos", {
+    token: "tokenUsuario",
+    body: { nombre: "Producto relación inválida", precio: 12.5, stock: 1, fecha: "2026-12-11T10:00:00-05:00", categoriaId: 2147483647 },
+    tests: [test("Relación inexistente responde 400", `pm.response.to.have.status(400); pm.expect(${json}.error).to.eql("La relación indicada no existe.");`)],
+  }),
   request("Crear como usuario", "POST", "/api/productos", {
     token: "tokenUsuario", body: { nombre: "{{nombrePrueba}}", precio: 9.9, stock: 1, fecha: "2026-12-10" },
     pre: ["pm.environment.set('nombrePrueba', 'Producto Postman ' + Date.now());"],
