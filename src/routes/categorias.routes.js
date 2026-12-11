@@ -1,7 +1,8 @@
 const express = require("express");
 const crearControlador = require("../controllers/categorias.controllers");
 const validar = require("../middlewares/validar");
-const { autenticar, permitir, parseId } = require("../middlewares/auth");
+const { autenticar, parseId } = require("../middlewares/auth");
+const permitir = require("../middlewares/permitir");
 const { categoriaSchema, categoriaPatchSchema } = require("../schemas/categoria.schema");
 
 module.exports = (client) => {

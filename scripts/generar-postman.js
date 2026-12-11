@@ -55,14 +55,44 @@ const productos = [
     pre: ["pm.environment.set('nombrePrueba', 'Producto Postman ' + Date.now());"],
     tests: [test("Usuario crea producto: 201", `pm.response.to.have.status(201); pm.environment.set("productoId", String(${json}.id));`)],
   }),
+  request("PUT sin token: 401", "PUT", "/api/productos/{{productoId}}", {
+    body: { nombre: "Producto actualizado", precio: 9.9, stock: 1, fecha: "2026-12-10" },
+    tests: [test("PUT sin token responde 401", "pm.response.to.have.status(401);")],
+  }),
+  request("PATCH sin token: 401", "PATCH", "/api/productos/{{productoId}}", {
+    body: { stock: 2 }, tests: [test("PATCH sin token responde 401", "pm.response.to.have.status(401);")],
+  }),
+  request("DELETE sin token: 401", "DELETE", "/api/productos/{{productoId}}", {
+    tests: [test("DELETE sin token responde 401", "pm.response.to.have.status(401);")],
+  }),
+  request("PUT como cliente: 403", "PUT", "/api/productos/{{productoId}}", {
+    token: "tokenUsuario", body: { nombre: "Producto actualizado", precio: 9.9, stock: 1, fecha: "2026-12-10" },
+    tests: [test("PUT como cliente responde 403", "pm.response.to.have.status(403);")],
+  }),
+  request("PATCH como cliente: 403", "PATCH", "/api/productos/{{productoId}}", {
+    token: "tokenUsuario", body: { stock: 2 }, tests: [test("PATCH como cliente responde 403", "pm.response.to.have.status(403);")],
+  }),
   request("Borrar como usuario", "DELETE", "/api/productos/{{productoId}}", {
     token: "tokenUsuario", tests: [test("Usuario no puede borrar: 403", "pm.response.to.have.status(403);")],
+  }),
+  request("PUT como admin: 200", "PUT", "/api/productos/{{productoId}}", {
+    token: "tokenAdmin", body: { nombre: "Producto actualizado", precio: 9.9, stock: 1, fecha: "2026-12-10" },
+    tests: [test("PUT como admin responde 200", "pm.response.to.have.status(200);")],
+  }),
+  request("PATCH como admin: 200", "PATCH", "/api/productos/{{productoId}}", {
+    token: "tokenAdmin", body: { stock: 2 }, tests: [test("PATCH como admin responde 200", "pm.response.to.have.status(200);")],
   }),
   request("Producto inexistente", "GET", "/api/productos/2147483647", {
     tests: [test("Producto inexistente responde 404", "pm.response.to.have.status(404);")],
   }),
   request("Listado paginado con categoría", "GET", "/api/productos?page=1&limit=5", {
     tests: [test("Lista paginada con relación y meta", `pm.response.to.have.status(200); const { data, meta } = ${json}; pm.expect(data).to.be.an("array"); pm.expect(data.length).to.be.at.most(5); pm.expect(meta).to.have.property("total"); data.forEach(p => pm.expect(p).to.have.property("categoria"));`)],
+  }),
+  request("Filtrar por categoría y nombre", "GET", "/api/productos?page=1&limit=5&categoriaId=1&nombre=auriculares", {
+    tests: [test("Filtros responden con data y meta", `pm.response.to.have.status(200); const { data, meta } = ${json}; pm.expect(data).to.be.an("array"); pm.expect(meta.page).to.eql(1); pm.expect(meta.limit).to.eql(5); pm.expect(meta).to.have.property("total");`)],
+  }),
+  request("Página fuera de rango", "GET", "/api/productos?page=9999&limit=5", {
+    tests: [test("Página inexistente devuelve arreglo vacío", `pm.response.to.have.status(200); const { data, meta } = ${json}; pm.expect(data).to.be.an("array").that.is.empty; pm.expect(meta.page).to.eql(9999); pm.expect(meta).to.have.property("total");`)],
   }),
   request("Borrar como admin", "DELETE", "/api/productos/{{productoId}}", {
     token: "tokenAdmin", tests: [test("Admin borra producto: 204", "pm.response.to.have.status(204);")],

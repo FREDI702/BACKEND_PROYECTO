@@ -1,7 +1,8 @@
 ﻿const express = require("express");
 const createProductosController = require("../controllers/productos.controllers");
 const validar = require("../middlewares/validar");
-const { autenticar, permitir } = require("../middlewares/auth");
+const { autenticar } = require("../middlewares/auth");
+const permitir = require("../middlewares/permitir");
 const { productoSchema, productoPutSchema, productoPatchSchema } = require("../schemas/producto.schema");
 
 const optionalText = ["marca", "categoriaId", "presentacion", "imagen"];

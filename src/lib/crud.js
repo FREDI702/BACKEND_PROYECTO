@@ -1,5 +1,6 @@
 const express = require("express");
-const { autenticar, permitir, parseId } = require("../middlewares/auth");
+const { autenticar, parseId } = require("../middlewares/auth");
+const permitir = require("../middlewares/permitir");
 const validar = require("../middlewares/validar");
 
 // Controlador CRUD genérico: cada tabla lo configura en su propio archivo.

@@ -10,6 +10,18 @@ Instala dependencias con `npm install`, que también genera el cliente de Prisma
 
 `GET /api/productos` y `GET /api/productos/:id` consultan productos. El listado acepta `page` (1 por defecto), `limit` (10 por defecto, máximo 50), `categoriaId` y `nombre`, y responde `{ data, meta }` con la categoría incluida. Las escrituras requieren `Authorization: Bearer <JWT>` de `/api/auth/login`: rol `cliente` puede crear productos; solo `admin` puede editar o eliminar. Categorías tienen CRUD en `/api/categorias`; sus GET incluyen productos y sus escrituras son solo para admin.
 
+### Matriz de permisos de productos
+
+| Operación | Sin token | Cliente | Admin |
+| --- | --- | --- | --- |
+| GET listado/detalle | 200 | 200 | 200 |
+| POST crear | 401 | 201 | 201 |
+| PUT reemplazar | 401 | 403 | 200 |
+| PATCH modificar | 401 | 403 | 200 |
+| DELETE eliminar | 401 | 403 | 204 |
+
+El middleware `src/middlewares/permitir.js` comprueba roles después de `autenticar`; los productos y categorías lo aplican en PUT, PATCH y DELETE, y los CRUD de gestión lo aplican a todas sus rutas. Para probarlo, registra una cuenta normal con `POST /api/auth/register`. Crea o asigna una cuenta admin en tu base de desarrollo cambiando su campo `rol` a `admin` (por ejemplo, desde Prisma Studio), y luego inicia sesión con ambas cuentas. Guarda sus datos solo en el entorno local de Postman (`correoUsuario`, `contrasenaUsuario`, `correoAdmin`, `contrasenaAdmin`); no los subas al repositorio.
+
 Los datos se validan con Zod (`src/schemas/producto.schema.js`, middleware `src/middlewares/validar.js`) y los errores devuelven 400 con `{ error, detalles: [{ campo, mensaje }] }`: nombre de al menos 3 caracteres, precio mayor a 0 con hasta 2 decimales, stock entero ≥ 0 (0 si se omite), fecha válida y `categoriaId` opcional. Los campos desconocidos se ignoran. Códigos: 201 al crear, 204 al eliminar, 400 por datos o categoría inexistente, 401 sin token, 403 si el rol no puede escribir y 404 si no existe. `POST` requiere nombre, precio y fecha; `PUT` además stock. `PATCH` solo cambia los campos enviados. No se pueden eliminar productos vinculados a ventas, recepciones o carritos.
 
 ## Otras tablas

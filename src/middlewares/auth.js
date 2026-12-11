@@ -21,13 +21,6 @@ function autenticar(req, res, next) {
   }
 }
 
-const permitir = (...roles) => (req, res, next) => {
-  if (!req.usuario || !roles.includes(req.usuario.rol)) {
-    return res.status(403).json({ error: "No tienes permiso para realizar esta operación." });
-  }
-  next();
-};
-
 function parseId(req, res, next) {
   const id = Number(req.params.id);
   if (!/^[1-9]\d*$/.test(req.params.id) || !Number.isSafeInteger(id) || id > 2147483647) {
@@ -37,4 +30,4 @@ function parseId(req, res, next) {
   next();
 }
 
-module.exports = { autenticar, permitir, parseId };
+module.exports = { autenticar, parseId };

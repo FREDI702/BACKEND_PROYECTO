@@ -9,7 +9,7 @@ const calls = [];
 const product = { id: 1, nombre: "Ejemplo", precio: "159.90", stock: 12, fecha: new Date("2026-12-03T15:00:00Z") };
 const db = {
   producto: {
-    findMany: async (args) => { calls.push(["findMany", args]); return [{ ...product, categoria: null }]; },
+    findMany: async (args) => { calls.push(["findMany", args]); return args.skip > 0 ? [] : [{ ...product, categoria: null }]; },
     count: async (args) => { calls.push(["count", args]); return 1; },
     findUnique: async (args) => { calls.push(["findUnique", args]); return args.where.id === 1 ? product : null; },
     create: async (args) => {
@@ -108,6 +108,14 @@ test("el listado combina filtros y limita páginas inválidas", async () => {
   }
 });
 
+test("una página posterior al total responde 200 con data vacía y meta", async () => {
+  const response = await request("?page=9999&limit=5", "GET");
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.deepEqual(body.data, []);
+  assert.deepEqual(body.meta, { page: 9999, limit: 5, total: 1, totalPages: 1 });
+});
+
 test("las escrituras requieren configuración y token correcto", async () => {
   delete process.env.JWT_SECRET;
   assert.equal((await request("", "POST", {})).status, 503);
@@ -115,6 +123,19 @@ test("las escrituras requieren configuración y token correcto", async () => {
   assert.equal((await request("", "POST", {}, "")).status, 401);
   assert.equal((await request("", "POST", {}, "incorrecto")).status, 401);
   assert.equal((await request("/1", "DELETE", undefined, userToken)).status, 403);
+});
+
+test("PUT, PATCH y DELETE de productos: 401 sin token, 403 cliente, admin permitido", async () => {
+  const methods = ["PUT", "PATCH", "DELETE"];
+  const putData = { nombre: "Producto actualizado", precio: 159.9, stock: 12, fecha: "2026-12-03" };
+  for (const method of methods) {
+    const data = method === "PUT" ? putData : method === "PATCH" ? { stock: 7 } : undefined;
+    assert.equal((await request("/1", method, data, "")).status, 401, `${method} sin token`);
+    assert.equal((await request("/1", method, data, userToken)).status, 403, `${method} como cliente`);
+  }
+  assert.equal((await request("/1", "PUT", putData, adminToken)).status, 200);
+  assert.equal((await request("/1", "PATCH", { stock: 7 }, adminToken)).status, 200);
+  assert.equal((await request("/2", "DELETE", undefined, adminToken)).status, 204);
 });
 
 test("crear convierte la fecha, aplica stock 0 por defecto y devuelve 201", async () => {
