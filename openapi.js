@@ -6,6 +6,26 @@
     description: "Backend Developer Web",
   },
   paths: {
+    "/health": {
+      get: {
+        tags: ["General"],
+        summary: "Comprueba el estado de la API",
+        responses: {
+          "200": {
+            description: "La API está disponible",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: { status: { type: "string", example: "ok" } },
+                },
+                example: { status: "ok" },
+              },
+            },
+          },
+        },
+      },
+    },
     "/api/saludo": {
       get: {
         tags: ["General"],
@@ -183,7 +203,7 @@ const errors = {
     },
   }),
   401: { description: "Token ausente o inválido" },
-  503: { description: "Token de administrador no configurado" },
+  503: { description: "JWT_SECRET no configurado correctamente" },
 };
 const controllers = Object.fromEntries(
   ["productos", "usuarios", "ventas", "detalles-venta", "envios", "recepciones", "detalles-recepcion", "carrito"].map((n) => [
@@ -263,8 +283,8 @@ module.exports.paths["/api/productos"] = {
   post: {
     tags: ["CRUD"],
     summary: "Crea un producto",
-    security: [{ adminToken: [] }],
-    description: "Requiere JWT válido. Puede crear un usuario o un admin.",
+    security: [{ usuarioToken: [] }],
+    description: "Requiere un JWT válido. Los roles cliente y admin pueden crear productos.",
     requestBody: body(inputSchema(["nombre", "precio", "fecha"]), controllers.productos.ejemplosPost),
     responses: { 201: jsonResponse("Producto creado", productSchema), ...errors },
   },
@@ -279,9 +299,8 @@ module.exports.paths["/api/productos/{id}"] = {
   put: {
     tags: ["CRUD"],
     summary: "Reemplaza los datos editables de un producto",
-    description: "Envía el registro completo con stock. Los textos opcionales omitidos se restablecen a null; vendidos se conserva si se omite.",
     security: [{ adminToken: [] }],
-    description: "Solo rol admin. Un usuario autenticado recibe 403.",
+    description: "Solo rol admin. Un usuario con rol cliente recibe 403. Envía el registro completo con stock; los campos de texto opcionales omitidos se restablecen a null y vendidos conserva su valor si se omite.",
     requestBody: body(inputSchema(["nombre", "precio", "stock", "fecha"]), controllers.productos.ejemplosPost.map((ejemplo) => ({ stock: 0, ...ejemplo }))),
     responses: { 200: jsonResponse("Producto actualizado", productSchema), ...errors, 403: { description: "Requiere rol admin" }, 404: { description: "Producto no encontrado" } },
   },
@@ -289,8 +308,7 @@ module.exports.paths["/api/productos/{id}"] = {
     tags: ["CRUD"],
     summary: "Actualiza campos de un producto",
     security: [{ adminToken: [] }],
-    description: "Solo rol admin. Un usuario autenticado recibe 403.",
-    description: "Envía únicamente lo que cambia, por ejemplo { \"stock\": 7 }.",
+    description: "Solo rol admin; un usuario con rol cliente recibe 403. Envía únicamente los campos que cambian, por ejemplo { \"stock\": 7 }.",
     requestBody: body(inputSchema(), controllers.productos.ejemplosPatch),
     responses: { 200: jsonResponse("Producto actualizado", productSchema), ...errors, 403: { description: "Requiere rol admin" }, 404: { description: "Producto no encontrado" } },
   },

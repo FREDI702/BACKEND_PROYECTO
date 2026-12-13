@@ -6,6 +6,35 @@
     "description": "Backend Developer Web"
   },
   "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "General"
+        ],
+        "summary": "Comprueba el estado de la API",
+        "responses": {
+          "200": {
+            "description": "La API está disponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "example": "ok"
+                    }
+                  }
+                },
+                "example": {
+                  "status": "ok"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/saludo": {
       "get": {
         "tags": [
@@ -569,10 +598,10 @@
         "summary": "Crea un producto",
         "security": [
           {
-            "adminToken": []
+            "usuarioToken": []
           }
         ],
-        "description": "Requiere JWT válido. Puede crear un usuario o un admin.",
+        "description": "Requiere un JWT válido. Los roles cliente y admin pueden crear productos.",
         "requestBody": {
           "required": true,
           "content": {
@@ -806,7 +835,7 @@
             "description": "Token ausente o inválido"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       }
@@ -973,12 +1002,12 @@
           "CRUD"
         ],
         "summary": "Reemplaza los datos editables de un producto",
-        "description": "Solo rol admin. Un usuario autenticado recibe 403.",
         "security": [
           {
             "adminToken": []
           }
         ],
+        "description": "Solo rol admin. Un usuario con rol cliente recibe 403. Envía el registro completo con stock; los campos de texto opcionales omitidos se restablecen a null y vendidos conserva su valor si se omite.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1220,7 +1249,7 @@
             "description": "Producto no encontrado"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       },
@@ -1234,7 +1263,7 @@
             "adminToken": []
           }
         ],
-        "description": "Envía únicamente lo que cambia, por ejemplo { \"stock\": 7 }.",
+        "description": "Solo rol admin; un usuario con rol cliente recibe 403. Envía únicamente los campos que cambian, por ejemplo { \"stock\": 7 }.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1450,7 +1479,7 @@
             "description": "Producto no encontrado"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       },
@@ -1514,7 +1543,7 @@
             "description": "Producto con registros asociados"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       }
@@ -1569,7 +1598,7 @@
             "description": "Requiere rol admin"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       },
@@ -1739,7 +1768,7 @@
             "description": "Valor único repetido o registros asociados"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       }
@@ -2029,7 +2058,7 @@
             "description": "Valor único repetido o registros asociados"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       },
@@ -2181,7 +2210,7 @@
             "description": "Valor único repetido o registros asociados"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       },
@@ -2244,7 +2273,7 @@
             "description": "Valor único repetido o registros asociados"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       }
@@ -2314,7 +2343,7 @@
             "description": "Requiere rol admin"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       },
@@ -2511,7 +2540,7 @@
             "description": "Valor único repetido o registros asociados"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       }
@@ -2844,7 +2873,7 @@
             "description": "Valor único repetido o registros asociados"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       },
@@ -3019,7 +3048,7 @@
             "description": "Valor único repetido o registros asociados"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       },
@@ -3082,7 +3111,7 @@
             "description": "Valor único repetido o registros asociados"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       }
@@ -3148,7 +3177,7 @@
             "description": "Requiere rol admin"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       },
@@ -3338,7 +3367,7 @@
             "description": "Valor único repetido o registros asociados"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       }
@@ -3660,7 +3689,7 @@
             "description": "Valor único repetido o registros asociados"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       },
@@ -3827,7 +3856,7 @@
             "description": "Valor único repetido o registros asociados"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       },
@@ -3890,7 +3919,7 @@
             "description": "Valor único repetido o registros asociados"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       }
@@ -3963,7 +3992,7 @@
             "description": "Requiere rol admin"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       },
@@ -4179,7 +4208,7 @@
             "description": "Valor único repetido o registros asociados"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       }
@@ -4534,7 +4563,7 @@
             "description": "Valor único repetido o registros asociados"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       },
@@ -4715,7 +4744,7 @@
             "description": "Valor único repetido o registros asociados"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       },
@@ -4778,7 +4807,7 @@
             "description": "Valor único repetido o registros asociados"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       }
@@ -4830,7 +4859,7 @@
             "description": "Requiere rol admin"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       },
@@ -4974,7 +5003,7 @@
             "description": "Valor único repetido o registros asociados"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       }
@@ -5236,7 +5265,7 @@
             "description": "Valor único repetido o registros asociados"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       },
@@ -5375,7 +5404,7 @@
             "description": "Valor único repetido o registros asociados"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       },
@@ -5438,7 +5467,7 @@
             "description": "Valor único repetido o registros asociados"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       }
@@ -5504,7 +5533,7 @@
             "description": "Requiere rol admin"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       },
@@ -5694,7 +5723,7 @@
             "description": "Valor único repetido o registros asociados"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       }
@@ -6016,7 +6045,7 @@
             "description": "Valor único repetido o registros asociados"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       },
@@ -6183,7 +6212,7 @@
             "description": "Valor único repetido o registros asociados"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       },
@@ -6246,7 +6275,7 @@
             "description": "Valor único repetido o registros asociados"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       }
@@ -6304,7 +6333,7 @@
             "description": "Requiere rol admin"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       },
@@ -6466,7 +6495,7 @@
             "description": "Valor único repetido o registros asociados"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       }
@@ -6752,7 +6781,7 @@
             "description": "Valor único repetido o registros asociados"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       },
@@ -6902,7 +6931,7 @@
             "description": "Valor único repetido o registros asociados"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       },
@@ -6965,7 +6994,7 @@
             "description": "Valor único repetido o registros asociados"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       }
@@ -7246,7 +7275,7 @@
             "description": "Nombre repetido"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       }
@@ -7596,7 +7625,7 @@
             "description": "Nombre repetido"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       },
@@ -7766,7 +7795,7 @@
             "description": "Categoría no encontrada"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       },
@@ -7829,7 +7858,7 @@
             "description": "Tiene productos asociados"
           },
           "503": {
-            "description": "Token de administrador no configurado"
+            "description": "JWT_SECRET no configurado correctamente"
           }
         }
       }

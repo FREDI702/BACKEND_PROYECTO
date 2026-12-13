@@ -130,5 +130,11 @@ test("Swagger JSON export stays in sync and routes are unique", () => {
     "/api/ventas",
     "/api/ventas/{id}",
     "/api/yo",
+    "/health",
   ]);
+
+  assert.deepEqual(openapi.paths["/api/productos"].post.security, [{ usuarioToken: [] }]);
+  assert.deepEqual(openapi.paths["/api/productos/{id}"].put.security, [{ adminToken: [] }]);
+  assert.deepEqual(openapi.paths["/api/productos/{id}"].patch.security, [{ adminToken: [] }]);
+  assert.deepEqual(openapi.paths["/api/productos/{id}"].delete.security, [{ adminToken: [] }]);
 });
